@@ -169,7 +169,6 @@
   * @param {String} imageUrl the new background image url or data.
   */
  const setBackgroundImage = (imageHandler, imageUrl) => {
-    debugger;
      imageHandler.style.backgroundImage = 'url("' + imageUrl + '")';
     };
 
@@ -220,83 +219,6 @@
      });
  };
 
- /**
-  * Crop the current image.
-  * @param {HTMLElement} target DOM node of the editable image wrapper.
-  */
- const imageCropper = target => {
-     const imageHandler = target.querySelector(selectors_regions.imagehandler);
-
-     let currentImage = target.getAttribute('data-currentimage');
-
-     const size = target.getAttribute('data-size');
-
-     const croppedImage = new Cropper(imageHandler, {
-         enableExif: true,
-         viewport: {
-             width: (size / 100) * (90),
-             height: (size / 100) * (90),
-             type: 'square'
-         },
-
-     });
-     croppedImage.bind({
-         url: currentImage,
-     });
-
-     setBackgroundImage(imageHandler, '');
-
-
-     confirmAction(target, getString('cropimage', 'qtype_imageselect'), () => {
-         croppedImage.result('base64').then(imageData => {
-
-             let ajaxParams = {
-                 imagedata: imageData.split('base64,')[1],
-                 imagefilename: 'cropped.png',
-                 cropped: 1,
-                 component: target.getAttribute('data-component'),
-                 filearea: target.getAttribute('data-filearea'),
-                 contextid: target.getAttribute('data-contextid'),
-                 draftitemid: target.getAttribute('data-draftitemid')
-             };
-
-             showSpinner(target, true);
-
-             updateImage({params: ajaxParams}).then(result => {
-                 if (result.success) {
-                     setBackgroundImage(imageHandler, imageData);
-                     croppedImage.destroy();
-                 }
-                 if (result.warning) {
-                     showImageAlert(imageHandler, result.warning, 'warning');
-                 }
-                 showSpinner(target, false);
-                 showEditActions(target);
-                 return;
-             }).catch(Notification.exception);
-             return;
-         }).catch(Notification.exception);
-     });
-
-     cancelAction(target, () => {
-         croppedImage.destroy();
-         setBackgroundImage(imageHandler, currentImage);
-         showEditActions(target);
-     });
- };
- const imageRotator = (target, angle) => {
-     /* eslint-disable-next-line*/
-    var image = document.getElementById('singleimage_id_imageitem_0');
-     const cropper = new Cropper(image, {
-        autoCrop: false,
-        zoomable: false,
-
-    });
-    cropper.rotate(angle);
-
- };
-
- //End
  /**
   * Upload a new image.
   * @param {HTMLElement} target DOM node of the editable image wrapper.
@@ -451,29 +373,34 @@
      const deleteimage = target.querySelector(selectors.actions.deleteimage);
      const imagecontrols = target.querySelector(selectors.regions.imagecontrols);
 
-     var image = document.getElementById("singleimage_id_imageitem_0");
-    var cropper = new Cropper(image, {
-        autoCrop: true,
-        zoomable: false,
-        viewMode: 2
-    });
+     // The <img> to edit, scoped to this wrapper (Cropper.js v2 web components).
+     const image = target.querySelector(selectors.regions.imagehandler);
+     const cropper = new Cropper(image);
 
-  //   Actions on cropping
+     // Apply crop: render the current selection to a canvas and feed it back
+     // as the new source of the cropper image, then reset the selection.
      cropimage.addEventListener('click', e => {
-        var canvas = cropper.getCroppedCanvas();
-        cropper.replace(canvas.toDataURL(), true);
-        cropper.clear();
-        e.preventDefault();
+         e.preventDefault();
+         const selection = cropper.getCropperSelection();
+         if (!selection) {
+             return;
+         }
+         selection.$toCanvas().then(canvas => {
+             const cropperImage = cropper.getCropperImage();
+             cropperImage.src = canvas.toDataURL();
+             selection.$reset();
+             return canvas;
+         }).catch(Notification.exception);
      });
-     // Actions on rotateleft
+     // Rotate the cropper image 90 degrees anticlockwise.
      rotateleft.addEventListener('click', e => {
-        cropper.rotate(-45);
          e.preventDefault();
+         cropper.getCropperImage().$rotate('-90deg');
      });
-     // Actions on rotateright
+     // Rotate the cropper image 90 degrees clockwise.
      rotateright.addEventListener('click', e => {
-        cropper.rotate(90);
          e.preventDefault();
+         cropper.getCropperImage().$rotate('90deg');
      });
 
      // Process the uploaded file
@@ -484,7 +411,7 @@
 
      // Delete the shown image.
      deleteimage.addEventListener('click', e => {
-        //  imageDelete(target);
+         imageDelete(target);
          e.preventDefault();
      });
 

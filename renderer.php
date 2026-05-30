@@ -105,37 +105,34 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
             $containerclass = $iscorrect ? 'containercorrect' : 'containerincorrect';
         }
 
-        $imageitem = '<div role="checkbox" name="selectableimage_p'.$image->no.'">';
         $fileurl = self::get_url_for_image($qa, 'selectableimage', $image->id);
-        $dimensions = "";
-        $imageitem .= '
-        <div class = "imagecontainer '.$containerclass .'"  >'.$feedbackimage
-        .'<img  class= "selectableimage'. $class .'"  name="'.$image->item.'" id="selectableimage-'.$image->item.'" src="' . $fileurl .'" '.$dimensions. ' loading="lazy" >';
-        $properties = [
-            'type' => 'checkbox',
-            'name' => $image->item,
-            'id' => 'imagecheck_p'.$image->no,
-            'class' => 'selcheck ' . ($isselected ? 'selected' : ''),
-            'role' => 'checkbox',
-            'hidden' => 'true'
-        ];
 
+        $checkboxprops = [
+            'type'   => 'checkbox',
+            'name'   => $image->item,
+            'value'  => 'on',
+            'id'     => 'imagecheck_p' . $image->no,
+            'class'  => 'selcheck ' . ($isselected ? 'selected' : ''),
+            'hidden' => 'true',
+        ];
         if ($isselected) {
-             $properties['checked'] = 'true';
+            $checkboxprops['checked'] = 'checked';
         }
 
-        $checkbox = html_writer::empty_tag('input', $properties);
-
-        $properties = [
-            'type' => 'hidden',
-            'name' => $image->item,
-            'role' => 'checkbox',
-            'value' => 'off'
+        $hiddenprops = [
+            'type'  => 'hidden',
+            'name'  => $image->item,
+            'value' => 'off',
         ];
-        $hidden = html_writer::empty_tag('input', $properties);
-        $imageitem .= $hidden;
 
-        $imageitem .= $checkbox;
+        $imageitem  = '<div role="checkbox" name="selectableimage_p' . $image->no . '">';
+        $imageitem .= '<div class="imagecontainer ' . $containerclass . '">';
+        $imageitem .= $feedbackimage;
+        $imageitem .= '<img class="selectableimage' . $class . '" name="' . $image->item . '"'
+            . ' id="selectableimage-' . $image->item . '" src="' . $fileurl . '" loading="lazy">';
+        $imageitem .= '</div>';
+        $imageitem .= html_writer::empty_tag('input', $hiddenprops);
+        $imageitem .= html_writer::empty_tag('input', $checkboxprops);
         $imageitem .= '</div>';
         return $imageitem;
     }
