@@ -57,6 +57,24 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
      */
     public $imagepenalty = 1.0;
 
+    /** @var array answers keyed by id */
+    public $answers = [];
+
+    /** @var string */
+    public $correctfeedback = '';
+    /** @var int */
+    public $correctfeedbackformat = FORMAT_HTML;
+    /** @var string */
+    public $partiallycorrectfeedback = '';
+    /** @var int */
+    public $partiallycorrectfeedbackformat = FORMAT_HTML;
+    /** @var string */
+    public $incorrectfeedback = '';
+    /** @var int */
+    public $incorrectfeedbackformat = FORMAT_HTML;
+    /** @var bool */
+    public $shownumcorrect = false;
+
     /**
      * get expected data types
      *
@@ -124,7 +142,6 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
      * @return boolean
      */
     public function is_complete_response(array $response) {
-        return true;
         foreach ($response as $item) {
             if ($item == "on") {
                 return true;
@@ -224,10 +241,9 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
             $validfilearea = false;
         }
         if ($component == 'qtype_imageselect' && $validfilearea) {
-
             return true;
-
         }
+        return false;
     }
     /**
      * @param array $response responses, as returned by
@@ -238,10 +254,11 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
         $correctresponses = $this->get_correct_response();
         $fraction = 0;
         foreach ($responses as $key => $response) {
-            if ($response == $correctresponses[$key]) {
-                if ($correctresponses[$key] == "on") {
-                    $fraction++;
-                }
+            if (!isset($correctresponses[$key])) {
+                continue;
+            }
+            if ($response == $correctresponses[$key] && $correctresponses[$key] == "on") {
+                $fraction++;
             }
         }
         return array($fraction, question_state::graded_state_for_fraction($fraction));
@@ -266,7 +283,11 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
         $fraction = 0;
         $correctresponse = $this->get_correct_response();
         $wrongresponsecount = 0;
-        $correctplacecount = array_count_values($correctresponse)["on"];
+        $counts = array_count_values($correctresponse);
+        $correctplacecount = $counts["on"] ?? 0;
+        if (!$correctplacecount) {
+            return 0;
+        }
         foreach ($responses as $response) {
             foreach ($response as $key => $responseitem) {
                 $attemptcount++;
@@ -278,7 +299,7 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
                 }
             }
             $penalty = $wrongresponsecount * $this->imagepenalty;
-            $fraction = @(($fraction - $penalty) / $correctplacecount);
+            $fraction = ($fraction - $penalty) / $correctplacecount;
             $fraction = max(0, $fraction);
 
         }

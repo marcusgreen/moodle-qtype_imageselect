@@ -115,7 +115,7 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
             'type' => 'checkbox',
             'name' => $image->item,
             'id' => 'imagecheck_p'.$image->no,
-            'class' => 'selcheck '. $isselected ? 'selected' : '',
+            'class' => 'selcheck ' . ($isselected ? 'selected' : ''),
             'role' => 'checkbox',
             'hidden' => 'true'
         ];
@@ -136,7 +136,7 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
         $imageitem .= $hidden;
 
         $imageitem .= $checkbox;
-        $imageitem .= '</span></div>';
+        $imageitem .= '</div>';
         return $imageitem;
     }
     public function feedback_icon(int $iscorrect): string {

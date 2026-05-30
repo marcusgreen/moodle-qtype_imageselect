@@ -43,8 +43,8 @@ class qtype_imageselect extends question_type {
     }
 
     public function move_files($questionid, $oldcontextid, $newcontextid) {
-        // parent::move_files($questionid, $oldcontextid, $newcontextid);
-        // $this->move_files_in_hints($questionid, $oldcontextid, $newcontextid);
+        parent::move_files($questionid, $oldcontextid, $newcontextid);
+        $this->move_files_in_hints($questionid, $oldcontextid, $newcontextid);
     }
     /**
      * Called from within questiontypebase
@@ -62,7 +62,8 @@ class qtype_imageselect extends question_type {
      * @return object
      */
     public function save_question($question, $form) {
-        $form->defaultmark = array_count_values($form->fraction)[1];
+        $counts = array_count_values($form->fraction);
+        $form->defaultmark = $counts[1] ?? 0;
         return parent::save_question($question, $form);
     }
 
@@ -132,7 +133,7 @@ class qtype_imageselect extends question_type {
         $options = $DB->get_record('question_imageselect', ['questionid' => $question->id]);
         if (!$options) {
             $options = new stdClass();
-            $options->question = $question->id;
+            $options->questionid = $question->id;
             $options->single = 0;
             $options->correctfeedback = '';
             $options->partiallycorrectfeedback = '';
