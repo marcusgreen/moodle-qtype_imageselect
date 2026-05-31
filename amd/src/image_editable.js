@@ -32,10 +32,12 @@
          rotateleft: '[data-action="rotateleft"]',
          rotateright: '[data-action="rotateright"]',
          uploadimage: '[data-action="uploadimage"]',
-         deleteimage: '[data-action="deleteimage"]'
+         deleteimage: '[data-action="deleteimage"]',
+         savechanges: '[data-action="savechanges"]'
      },
      regions: {
          imagehandler: '[data-region="imagehandler"]',
+         cropperimage: 'cropper-image',
          imagecontrols: '[data-region="imagecontrols"]',
          alert: '.alert',
          zoomslider: '.cr-slider',
@@ -173,6 +175,25 @@
     };
 
  /**
+  * Set the image shown in the editor. Cropper.js v2 replaces the original
+  * <img> with a <cropper-image> web component, so the preview must be set on
+  * that element. Falls back to a CSS background if the cropper is not present.
+  * @param {HTMLElement} target DOM node of the editable image wrapper
+  * @param {String} imageUrl the new image url or data url.
+  */
+ const setEditableImage = (target, imageUrl) => {
+     const cropperImage = target.querySelector(selectors.regions.cropperimage);
+     if (cropperImage) {
+         cropperImage.src = imageUrl;
+         return;
+     }
+     const imageHandler = target.querySelector(selectors.regions.imagehandler);
+     if (imageHandler) {
+         setBackgroundImage(imageHandler, imageUrl);
+     }
+ };
+
+ /**
   * Show the confirm actions, this hides the edit actions.
   * @param {HTMLElement} target DOM node of the editable image wrapper
   * @param {Promise} string promise to show on confirm button.
@@ -268,7 +289,7 @@
                  });
              }
          });
-         setBackgroundImage(imageHandler, filedata);
+         setEditableImage(target, filedata);
 
          let ajaxParams = {
              imagefilename: file.name,
@@ -299,7 +320,7 @@
              }).catch(Notification.exception);
          });
          cancelAction(target, () => {
-             setBackgroundImage(imageHandler, backupImage);
+             setEditableImage(target, backupImage);
              showEditActions(target);
          });
      });
@@ -324,8 +345,6 @@
 
      const defaultImage = target.getAttribute('data-defaultimage');
 
-     const imageHandler = target.querySelector(selectors.regions.imagehandler);
-
      let ajaxParams = {
          imagedata: '',
          imagefilename: '',
@@ -341,7 +360,7 @@
          showSpinner(target, true);
          updateImage({params: ajaxParams}).then(result => {
              if (result.success) {
-                 setBackgroundImage(imageHandler, defaultImage);
+                 setEditableImage(target, defaultImage);
                  target.setAttribute('data-currentimage', '');
              }
              if (hiddenFormField) {
@@ -371,14 +390,51 @@
      const rotateright = target.querySelector(selectors.actions.rotateright);
      const uploadimage = target.querySelector(selectors.actions.uploadimage);
      const deleteimage = target.querySelector(selectors.actions.deleteimage);
+     const savechanges = target.querySelector(selectors.actions.savechanges);
      const imagecontrols = target.querySelector(selectors.regions.imagecontrols);
 
      // The <img> to edit, scoped to this wrapper (Cropper.js v2 web components).
      const image = target.querySelector(selectors.regions.imagehandler);
      const cropper = new Cropper(image);
 
+     // Write the current cropper state (after a crop or rotate) back into the
+     // draft file area so the edit is saved when the question form is submitted.
+     // The draftitemid is already stored in the hidden form field, so flushing
+     // the draft area in save_question_options picks up the new image.
+     const persistImage = () => {
+         const cropperCanvas = cropper.getCropperCanvas();
+         if (!cropperCanvas) {
+             return;
+         }
+         const hiddenFormField = target.querySelector(selectors.regions.hiddenFormField);
+         showSpinner(target, true);
+         cropperCanvas.$toCanvas().then(canvas => {
+             const dataurl = canvas.toDataURL('image/png');
+             const ajaxParams = {
+                 imagefilename: 'edited.png',
+                 imagedata: dataurl.split('base64,')[1],
+                 cropped: 1,
+                 component: target.getAttribute('data-component'),
+                 filearea: target.getAttribute('data-filearea'),
+                 contextid: target.getAttribute('data-contextid'),
+                 draftitemid: target.getAttribute('data-draftitemid')
+             };
+             return updateImage({params: ajaxParams}).then(result => {
+                 if (result.success && result.fileurl) {
+                     target.setAttribute('data-currentimage', result.fileurl);
+                 }
+                 if (hiddenFormField) {
+                     hiddenFormField.value = ajaxParams.draftitemid;
+                 }
+                 showSpinner(target, false);
+                 return result;
+             });
+         }).catch(Notification.exception);
+     };
+
      // Apply crop: render the current selection to a canvas and feed it back
      // as the new source of the cropper image, then reset the selection.
+     // Changes stay in the browser until the user clicks "Save changes".
      cropimage.addEventListener('click', e => {
          e.preventDefault();
          const selection = cropper.getCropperSelection();
@@ -401,6 +457,11 @@
      rotateright.addEventListener('click', e => {
          e.preventDefault();
          cropper.getCropperImage().$rotate('90deg');
+     });
+     // Write the cropped/rotated image back into the draft file area.
+     savechanges.addEventListener('click', e => {
+         e.preventDefault();
+         persistImage();
      });
 
      // Process the uploaded file

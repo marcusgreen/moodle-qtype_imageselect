@@ -55,11 +55,9 @@
      data-draftitemid="{{draftitemid}}"
 >
 <div>
-{{#currentimage}}
 <img {{#formelements}}id="singleimage_{{ id }}"{{/formelements}} class="imagehandler {{#rounded}}round{{/rounded}} {{classes}} "
 data-region="imagehandler"
-    src='{{{currentimage}}}'{{#size}} width="{{size}}px;" height="{{size}}px;" {{/size}} />
-{{/currentimage}}
+    {{#currentimage}}src='{{{currentimage}}}'{{/currentimage}}{{^currentimage}}{{#defaultimage}}src='{{{defaultimage}}}'{{/defaultimage}}{{/currentimage}}{{#size}} width="{{size}}px;" height="{{size}}px;" {{/size}} />
 
         <div data-region="imagecontrols" class="uploadimagecontrols p-2">
             <div data-region="editactions" class="w-100">
@@ -95,6 +93,9 @@ data-region="imagehandler"
         </div>
     </div>
     <div class="d-flex" style="max-width: {{size}}px;">
+        <button data-action="savechanges" class="btn btn-sm btn-primary mr-1">
+            {{#str}}savechanges, qtype_imageselect{{/str}}
+        </button>
         <button data-action="deleteimage" class="btn btn-sm btn-success mr-1">
             {{#str}}deleteimage, qtype_imageselect{{/str}}
         </button>

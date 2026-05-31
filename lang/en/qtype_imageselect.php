@@ -49,6 +49,7 @@ $string['deleteimage'] = 'Delete image';
 $string['cropimage'] = 'Crop image';
 $string['rotateimageright'] = 'Rotate right';
 $string['rotateimageleft'] = 'Rotate left';
+$string['savechanges'] = 'Save changes';
 $string['confirm'] = 'Confirm';
 
 $string['confirm'] = 'Confirm';

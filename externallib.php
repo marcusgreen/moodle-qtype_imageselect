@@ -100,8 +100,8 @@ class imageeditable extends external_api {
             );
             $tempfile = $fs->create_file_from_string($draftfile, $binary);
 
-            $maxwidth = 300;
-            $maxheight = 300;
+            $maxwidth = 375;
+            $maxheight = 375;
             $filedata = $tempfile->resize_image($maxwidth, $maxheight);
 
             $fs->delete_area_files($personalcontext->id, 'user', 'draft', $draftitemid);
