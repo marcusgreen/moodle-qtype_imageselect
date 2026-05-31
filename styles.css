@@ -90,6 +90,40 @@
   background-repeat: no-repeat;
 }
 
+/* Fixed-size preview area, driven by the form element's "size" option.
+   Cropper.js v2 replaces the <img> with <cropper-canvas>/<cropper-image>
+   web components, so force both the plain image and the cropper elements
+   to fill the container. */
+.imagehandler_wrapper .imagepreview {
+  position: relative;
+  max-width: 100%;
+}
+
+/* Fixed-size square that holds only the image, so the edit controls below
+   it get their own flow space instead of overlapping the field underneath. */
+.imagehandler_wrapper .imagebox {
+  position: relative;
+  max-width: 100%;
+}
+
+.imagehandler_wrapper .imagebox > img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.imagehandler_wrapper .imagebox cropper-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  min-width: 0 !important;
+}
+
+/* Do not stretch the cropper image to the canvas box: that distorts any
+   non-square source. The image keeps its aspect ratio and is fitted inside
+   the canvas via $center('contain') in image_editable.js on init. */
+
 .imagehandler.round {
   border-radius: 50%;
   border-color: red;

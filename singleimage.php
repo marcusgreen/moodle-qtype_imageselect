@@ -80,7 +80,7 @@ class MoodleQuickForm_singleimage extends MoodleQuickForm_filepicker {
         $data = (object) [
             'currentimage' => $this->_options['currentimage'],
             'defaultimage' => $this->_options['defaultimage'],
-            'size' => 375,
+            'size' => 345,
             'rounded' => $this->_options['rounded'],
             'component' => $this->_options['component'],
             'contextid' => $this->_options['contextid'],

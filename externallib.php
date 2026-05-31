@@ -19,7 +19,6 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
-use context;
 
 /**
  * Web service to load store images from the imageeditable component.
@@ -100,8 +99,8 @@ class imageeditable extends external_api {
             );
             $tempfile = $fs->create_file_from_string($draftfile, $binary);
 
-            $maxwidth = 375;
-            $maxheight = 375;
+            $maxwidth = 563;
+            $maxheight = 563;
             $filedata = $tempfile->resize_image($maxwidth, $maxheight);
 
             $fs->delete_area_files($personalcontext->id, 'user', 'draft', $draftitemid);

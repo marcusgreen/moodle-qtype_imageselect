@@ -107,17 +107,37 @@
  };
 
  /**
+  * Show the save changes button. Only shown once the loaded image has been
+  * edited (cropped or rotated), and hidden again after the edit is saved.
+  * @param  {HTMLElement} target DOM node of the editable image
+  * @param  {Bool} show
+  */
+  const showSaveChanges = (target, show) => {
+    const savechanges = target.querySelector(selectors.actions.savechanges);
+    if (!savechanges) {
+        return;
+    }
+    if (show) {
+        savechanges.classList.remove(selectors.classes.hidden);
+    } else {
+        savechanges.classList.add(selectors.classes.hidden);
+    }
+ };
+
+/**
   * Show delete option
   * @param  {HTMLElement} target DOM node of the editable image
   * @param  {Bool} show
   */
-  const showDeleteOption = (target, show) => {
+ const showDeleteOption = (target, show) => {
      const deleteimage = target.querySelector(selectors.actions.deleteimage);
      if (show) {
          deleteimage.classList.add(selectors.classes.enabled);
+         deleteimage.classList.remove(selectors.classes.hidden);
          deleteimage.setAttribute('tabindex', 0);
      } else {
          deleteimage.classList.remove(selectors.classes.enabled);
+         deleteimage.classList.add(selectors.classes.hidden);
          deleteimage.setAttribute('tabindex', -1);
      }
   };
@@ -397,6 +417,41 @@
      const image = target.querySelector(selectors.regions.imagehandler);
      const cropper = new Cropper(image);
 
+     // Fit the image inside the square canvas without distorting it. The CSS
+     // sizes the canvas to the form's "size" option; left on its own the
+     // cropper image would either overflow or be stretched, so centre it with
+     // a "contain" fit once the image element is ready. The crop selection
+     // (and its handles) stays hidden until the user clicks the crop button.
+     const cropperImage = cropper.getCropperImage();
+     const cropperSelection = cropper.getCropperSelection();
+     if (cropperImage) {
+         cropperImage.$ready(() => {
+             cropperImage.$center('contain');
+             if (cropperSelection) {
+                 cropperSelection.hidden = true;
+             }
+         });
+     }
+
+     // Reveal the crop selection, sized to the canvas inset by a 10% margin on
+     // each side, so it starts large with some breathing room rather than a
+     // small central box.
+     const revealCropSelection = () => {
+         if (!cropperSelection) {
+             return;
+         }
+         const cropperCanvas = cropper.getCropperCanvas();
+         const {width, height} = cropperCanvas.getBoundingClientRect();
+         const margin = 0.1;
+         cropperSelection.$change(
+             width * margin,
+             height * margin,
+             width * (1 - margin * 2),
+             height * (1 - margin * 2)
+         );
+         cropperSelection.hidden = false;
+     };
+
      // Write the current cropper state (after a crop or rotate) back into the
      // draft file area so the edit is saved when the question form is submitted.
      // The draftitemid is already stored in the hidden form field, so flushing
@@ -404,11 +459,11 @@
      const persistImage = () => {
          const cropperCanvas = cropper.getCropperCanvas();
          if (!cropperCanvas) {
-             return;
+             return Promise.resolve();
          }
          const hiddenFormField = target.querySelector(selectors.regions.hiddenFormField);
          showSpinner(target, true);
-         cropperCanvas.$toCanvas().then(canvas => {
+         return cropperCanvas.$toCanvas().then(canvas => {
              const dataurl = canvas.toDataURL('image/png');
              const ajaxParams = {
                  imagefilename: 'edited.png',
@@ -427,24 +482,33 @@
                      hiddenFormField.value = ajaxParams.draftitemid;
                  }
                  showSpinner(target, false);
+                 showSaveChanges(target, false);
                  return result;
              });
          }).catch(Notification.exception);
      };
 
-     // Apply crop: render the current selection to a canvas and feed it back
-     // as the new source of the cropper image, then reset the selection.
-     // Changes stay in the browser until the user clicks "Save changes".
+     // Crop button. First click reveals the crop selection and its handles so
+     // the user can position it. The next click applies the crop: render the
+     // current selection to a canvas, feed it back as the new source of the
+     // cropper image, reset and hide the selection again. Changes stay in the
+     // browser until the user clicks "Save changes".
      cropimage.addEventListener('click', e => {
          e.preventDefault();
          const selection = cropper.getCropperSelection();
          if (!selection) {
              return;
          }
+         if (selection.hidden) {
+             revealCropSelection();
+             return;
+         }
          selection.$toCanvas().then(canvas => {
              const cropperImage = cropper.getCropperImage();
              cropperImage.src = canvas.toDataURL();
              selection.$reset();
+             selection.hidden = true;
+             showSaveChanges(target, true);
              return canvas;
          }).catch(Notification.exception);
      });
@@ -452,17 +516,49 @@
      rotateleft.addEventListener('click', e => {
          e.preventDefault();
          cropper.getCropperImage().$rotate('-90deg');
+         showSaveChanges(target, true);
      });
      // Rotate the cropper image 90 degrees clockwise.
      rotateright.addEventListener('click', e => {
          e.preventDefault();
          cropper.getCropperImage().$rotate('90deg');
+         showSaveChanges(target, true);
      });
      // Write the cropped/rotated image back into the draft file area.
      savechanges.addEventListener('click', e => {
          e.preventDefault();
          persistImage();
      });
+
+     // When the whole question form is saved (e.g. "Save changes" or "Save and
+     // continue editing") flush any pending crop/rotate edits to the draft area
+     // first, otherwise the in-browser edit would be lost. The visible
+     // "Save changes" button is the dirty flag: if it is hidden there is nothing
+     // to persist and the submit proceeds normally.
+     const form = target.closest('form');
+     if (form) {
+         form.addEventListener('submit', e => {
+             if (savechanges.classList.contains(selectors.classes.hidden)) {
+                 return;
+             }
+             e.preventDefault();
+             // Remember which submit button was used so the resubmit keeps its
+             // name/value (Moodle needs it to know which action was chosen).
+             const submitter = e.submitter;
+             persistImage().then(() => {
+                 // persistImage hides the "Save changes" button on success, so
+                 // the resubmit now passes straight through.
+                 if (submitter) {
+                     submitter.click();
+                 } else if (form.requestSubmit) {
+                     form.requestSubmit();
+                 } else {
+                     form.submit();
+                 }
+                 return;
+             }).catch(Notification.exception);
+         });
+     }
 
      // Process the uploaded file
      uploadimage.addEventListener('change', e => {

@@ -54,10 +54,12 @@
      data-rounded="{{#rounded}}rounded{{/rounded}}"
      data-draftitemid="{{draftitemid}}"
 >
-<div>
+<div class="imagepreview">
+<div class="imagebox"{{#size}} style="width: {{size}}px; height: {{size}}px;"{{/size}}>
 <img {{#formelements}}id="singleimage_{{ id }}"{{/formelements}} class="imagehandler {{#rounded}}round{{/rounded}} {{classes}} "
 data-region="imagehandler"
-    {{#currentimage}}src='{{{currentimage}}}'{{/currentimage}}{{^currentimage}}{{#defaultimage}}src='{{{defaultimage}}}'{{/defaultimage}}{{/currentimage}}{{#size}} width="{{size}}px;" height="{{size}}px;" {{/size}} />
+    {{#currentimage}}src='{{{currentimage}}}'{{/currentimage}}{{^currentimage}}{{#defaultimage}}src='{{{defaultimage}}}'{{/defaultimage}}{{/currentimage}} />
+</div>
 
         <div data-region="imagecontrols" class="uploadimagecontrols p-2">
             <div data-region="editactions" class="w-100">
@@ -93,10 +95,10 @@ data-region="imagehandler"
         </div>
     </div>
     <div class="d-flex" style="max-width: {{size}}px;">
-        <button data-action="savechanges" class="btn btn-sm btn-primary mr-1">
+        <button data-action="savechanges" class="btn btn-sm btn-primary mr-1 d-none">
             {{#str}}savechanges, qtype_imageselect{{/str}}
         </button>
-        <button data-action="deleteimage" class="btn btn-sm btn-success mr-1">
+        <button data-action="deleteimage" class="btn btn-sm btn-success mr-1 d-none">
             {{#str}}deleteimage, qtype_imageselect{{/str}}
         </button>
 

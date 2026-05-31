@@ -116,19 +116,27 @@ class image_editable implements templatable, renderable {
         $context = \context_user::instance($USER->id);
 
         $fs = get_file_storage();
+        $filename = null;
         foreach ($fs->get_area_files($context->id, 'user', 'draft', $this->draftitemid) as $draftfile) {
             if ($draftfile->is_valid_image()) {
                 $filename = $draftfile->get_filename();
             }
         }
 
-        $url = \moodle_url::make_draftfile_url(
-            $this->draftitemid,
-            '/',
-            $filename ?? ''
-        );
+        // Only expose a current image URL when a valid image actually exists in
+        // the draft area. Building a draftfile URL with an empty filename still
+        // yields a non-empty URL, which would make the delete button appear even
+        // though no image is loaded.
+        $currentimage = '';
+        if ($filename !== null) {
+            $currentimage = \moodle_url::make_draftfile_url(
+                $this->draftitemid,
+                '/',
+                $filename
+            )->out();
+        }
         $data = [
-            'currentimage' => $url->out(),
+            'currentimage' => $currentimage,
             'defaultimage' => $this->defaultimage,
             'component' => $this->component,
             'filearea' => $this->filearea,
