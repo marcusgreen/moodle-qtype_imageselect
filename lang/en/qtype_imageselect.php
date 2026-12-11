@@ -59,7 +59,11 @@ sub questions in the question text.
 So the student can enter a numeric or short text answer or choose an answer or answer(s) from
  using a select box, check boxes or radio boxes.';
 
-  $string['questiontext'] = 'Question text';
+$string['questionaudio'] = 'Question audio';
+$string['questionaudio_help'] = 'Optional. An audio file, for example the question read aloud, that plays under the question text.
+
+If you do not have an audio file, you can record one with the "Record audio" button in the question text editor. That recording is part of the question text, not this audio slot.';
+$string['questiontext'] = 'Question text';
 $string['questiontext_help'] = 'Help for the questiontext field';
 $string['redoedit'] = 'Redo';
 $string['replaceimage'] = 'Replace image';

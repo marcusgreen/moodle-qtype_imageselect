@@ -82,6 +82,18 @@ class qtype_imageselect_edit_form extends question_edit_form {
 
             }
         }
+        // Initialise the question audio file manager.
+        $draftitemid = file_get_submitted_draft_itemid('questionaudio');
+        file_prepare_draft_area(
+            $draftitemid,
+            $this->context->id,
+            'qtype_imageselect',
+            'questionaudio',
+            $question->id ?? null,
+            self::audio_picker_options()
+        );
+        $question->questionaudio = $draftitemid;
+
         /* populates the hints and adds clearincorrect and and shownumcorrect (true,true) */
         $question = $this->data_preprocessing_hints($question, true, true);
         return $question;
@@ -122,6 +134,21 @@ class qtype_imageselect_edit_form extends question_edit_form {
         return $filepickeroptions;
     }
 
+    /**
+     * Options for the question audio file manager.
+     *
+     * @return array array of filemanager options
+     */
+    public static function audio_picker_options() {
+        global $COURSE;
+        return [
+            'accepted_types' => ['web_audio'],
+            'maxbytes' => $COURSE->maxbytes,
+            'maxfiles' => 1,
+            'subdirs' => 0,
+        ];
+    }
+
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
         $correctcount = 0;
@@ -156,6 +183,15 @@ class qtype_imageselect_edit_form extends question_edit_form {
         $this->editoroptions);
         $mform->setType('questiontext', PARAM_RAW);
         $mform->addHelpButton('questiontext', 'questiontext', 'qtype_imageselect');
+
+        $mform->addElement(
+            'filemanager',
+            'questionaudio',
+            get_string('questionaudio', 'qtype_imageselect'),
+            null,
+            self::audio_picker_options()
+        );
+        $mform->addHelpButton('questionaudio', 'questionaudio', 'qtype_imageselect');
 
         list($itemrepeatsatstart, ) = $this->get_image_item_repeats();
         $this->definition_selectable_images($mform, $itemrepeatsatstart);
