@@ -246,63 +246,67 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
         return false;
     }
     /**
-     * @param array $response responses, as returned by
+     * Grade a response.
+     *
+     * @param array $responses responses, as returned by
      * {@link question_attempt_step::get_qt_data()}.
      * @return array (number, integer) the fraction, and the state.
      */
     public function grade_response(array $responses) {
-        $correctresponses = $this->get_correct_response();
-        $fraction = 0;
-        foreach ($responses as $key => $response) {
-            if (!isset($correctresponses[$key])) {
-                continue;
-            }
-            if ($response == $correctresponses[$key] && $correctresponses[$key] == "on") {
-                $fraction++;
-            }
-        }
-        return array($fraction, question_state::graded_state_for_fraction($fraction));
+        $fraction = $this->score_response($responses);
+        return [$fraction, question_state::graded_state_for_fraction($fraction)];
     }
 
-     /**
-      * Work out a final grade for this attempt, taking into account all the
-      * tries the student made. Used in interactive behaviour once all
-      * hints have been used.
-      * @param array $responses an array of arrays of the response for each try.
-      * Each element of this array is a response array, as would be
-      * passed to {@link grade_response()}. There may be between 1 and
-      * $totaltries responses.
-      * @param int $totaltries is the maximum number of tries allowed. Generally
-      * not used in the implementation.
-      * @return numeric the fraction that should be awarded for this
-      * sequence of response.
-      *
-      */
+    /**
+     * Work out a final grade for this attempt, taking into account all the
+     * tries the student made. Used in interactive behaviour once all
+     * hints have been used.
+     *
+     * The last try is scored as in grade_response(), less the question
+     * penalty for each earlier try, as the interactive behaviour does.
+     *
+     * @param array $responses an array of arrays of the response for each try.
+     * Each element of this array is a response array, as would be
+     * passed to {@link grade_response()}. There may be between 1 and
+     * $totaltries responses.
+     * @param int $totaltries is the maximum number of tries allowed. Generally
+     * not used in the implementation.
+     * @return float the fraction that should be awarded for this
+     * sequence of response.
+     */
     public function compute_final_grade($responses, $totaltries) {
-        $attemptcount = -1;
-        $fraction = 0;
-        $correctresponse = $this->get_correct_response();
-        $wrongresponsecount = 0;
-        $counts = array_count_values($correctresponse);
-        $correctplacecount = $counts["on"] ?? 0;
-        if (!$correctplacecount) {
-            return 0;
+        if (!$responses) {
+            return 0.0;
         }
-        foreach ($responses as $response) {
-            foreach ($response as $key => $responseitem) {
-                $attemptcount++;
-                if ($responseitem == $correctresponse[$key] && ($responseitem == "on")) {
-                    $fraction++;
-                }
-                if (($responseitem == "on") && ($correctresponse[$key] == "off")) {
-                    $wrongresponsecount++;
-                }
-            }
-            $penalty = $wrongresponsecount * $this->imagepenalty;
-            $fraction = ($fraction - $penalty) / $correctplacecount;
-            $fraction = max(0, $fraction);
+        $fraction = $this->score_response(end($responses)) - $this->penalty * (count($responses) - 1);
+        return max(0.0, $fraction);
+    }
 
+    /**
+     * Score one response as a fraction.
+     *
+     * Each correct image selected scores 1 and each incorrect image selected
+     * loses imagepenalty. The total is divided by the number of correct
+     * images, so selecting every image does not score full marks.
+     *
+     * @param array $response a response, as returned by get_qt_data().
+     * @return float the fraction, between 0 and 1.
+     */
+    protected function score_response(array $response): float {
+        $right = 0;
+        $wrong = 0;
+        $correctcount = 0;
+        foreach ($this->images as $image) {
+            $correct = $this->is_correct_selection($image->no);
+            $correctcount += $correct;
+            if ($this->is_image_selected($image->no, $response)) {
+                $correct ? $right++ : $wrong++;
+            }
         }
-        return $fraction;
+        if (!$correctcount) {
+            return 0.0;
+        }
+        $fraction = ($right - $wrong * $this->imagepenalty) / $correctcount;
+        return max(0.0, min(1.0, $fraction));
     }
 }

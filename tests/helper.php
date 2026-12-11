@@ -114,28 +114,32 @@ class qtype_imageselect_test_helper extends question_test_helper {
         return $question;
 
     }
-    public static function make_question($questiontext='Select the hat') {
+    /**
+     * Make a question with one image per fraction, numbered from 1.
+     *
+     * @param string $questiontext the question text.
+     * @param array $fractions the fraction for each image; 1 marks a correct image.
+     * @return qtype_imageselect_question
+     */
+    public static function make_question($questiontext = 'Select the hat', array $fractions = [0, 1]) {
         $qtype = 'imageselect';
         question_bank::load_question_definition_classes($qtype);
         $question = new qtype_imageselect_question();
         $question->questiontext = $questiontext;
         test_question_maker::initialise_a_question($question);
         $question->qtype = question_bank::get_qtype($qtype);
-        $images = [
-                [
-                'id' => 42,
-                'questionid' => 418,
-                'no' => '1',
-                'label' => 'Apple'
-                ],
-                  [
-                'id' => 43,
-                'questionid' => 419,
-                'no' => '2',
-                'label' => 'Hat'
-                ]
+        $question->images = [];
+        foreach (array_values($fractions) as $i => $fraction) {
+            $no = $i + 1;
+            $question->images[$no] = (object) [
+                'id' => 41 + $no,
+                'questionid' => $question->id,
+                'no' => $no,
+                'label' => 'Image ' . $no,
+                'labelformat' => FORMAT_HTML,
+                'fraction' => $fraction,
             ];
-        $question->images = $images;
+        }
 
         return $question;
     }
