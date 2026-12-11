@@ -102,6 +102,15 @@ class imageeditable extends external_api {
             $maxwidth = 563;
             $maxheight = 563;
             $filedata = $tempfile->resize_image($maxwidth, $maxheight);
+            if ($filedata === false) {
+                // GD could not process it, keep the uploaded image as it is.
+                $filedata = $binary;
+            } else {
+                // resize_image() always returns PNG data. Name the file to
+                // match, otherwise a .jpg holding PNG data fails
+                // is_valid_image() and the image vanishes from the form.
+                $draftfile['filename'] = pathinfo($filename, PATHINFO_FILENAME) . '.png';
+            }
 
             $fs->delete_area_files($personalcontext->id, 'user', 'draft', $draftitemid);
             $tempfile = $fs->create_file_from_string($draftfile, $filedata);

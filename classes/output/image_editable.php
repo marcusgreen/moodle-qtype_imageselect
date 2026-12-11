@@ -25,7 +25,7 @@ use renderable;
  * This class is used for editing an image. To display call:
  * echo $OUTPUT->render($element);
  * or
- * echo $OUTPUT->render_from_template('core/image_editable', $element->export_for_template($OUTPUT));
+ * echo $OUTPUT->render_from_template('qtype_imageselect/image_editable', $element->export_for_template($OUTPUT));
  *
  *
  * @package    core
@@ -100,7 +100,7 @@ class image_editable implements templatable, renderable {
     }
 
     /**
-     * Export this data so it can be used as the context for a mustache template (core/image_editable).
+     * Export this data so it can be used as the context for a mustache template (qtype_imageselect/image_editable).
      *
      * @param renderer_base $output typically, the renderer that's calling this function
      * @return array data context for a mustache template
@@ -118,7 +118,10 @@ class image_editable implements templatable, renderable {
         $fs = get_file_storage();
         $filename = null;
         foreach ($fs->get_area_files($context->id, 'user', 'draft', $this->draftitemid) as $draftfile) {
-            if ($draftfile->is_valid_image()) {
+            // Accept any file GD can read as an image. is_valid_image() would
+            // also require the content to match the extension's mimetype, which
+            // older uploads (PNG data saved as .jpg) do not.
+            if (!$draftfile->is_directory() && $draftfile->get_imageinfo()) {
                 $filename = $draftfile->get_filename();
             }
         }
