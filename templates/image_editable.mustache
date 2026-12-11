@@ -41,7 +41,7 @@
         {{/element.hiddenlabel}}
     {{/label}}
     {{$element}}
-        <fieldset class="m-0 p-0 border-0 " id="{{element.id}}_fieldset" data-fieldtype="singleimage">
+        <fieldset class="m-0 p-0 border-0 " id="{{#formelements}}{{id}}{{/formelements}}_fieldset" data-fieldtype="singleimage">
             <legend class="sr-only ">{{label}}</legend>
 <div id="imagehandler-wrapper-{{uniqid}}"
      class="imagehandler_wrapper "
@@ -74,19 +74,19 @@ data-region="imagehandler"
                  aria-label="{{#str}}imagetools, qtype_imageselect{{/str}}">
                 <div class="btn-group btn-group-sm" role="group">
                     {{! Labelled "Upload image" on an empty slot, icon-only "Replace image" once there is an image. }}
-                    <label data-region="uploadinputlabel" tabindex="0" role="button"
-                           class="btn btn-outline-secondary icon-no-margin mb-0"
-                           for="imagehandler-coverfiles-{{uniqid}}"
-                           data-uploadlabel="{{#str}}uploadimage, qtype_imageselect{{/str}}"
-                           data-replacelabel="{{#str}}replaceimage, qtype_imageselect{{/str}}"
-                           aria-label="{{#str}}replaceimage, qtype_imageselect{{/str}}"
-                           data-bs-toggle="tooltip" data-bs-title="{{#str}}replaceimage, qtype_imageselect{{/str}}">
+                    <button type="button" data-region="uploadinputlabel"
+                            class="btn btn-outline-secondary icon-no-margin"
+                            data-uploadlabel="{{#str}}uploadimage, qtype_imageselect{{/str}}"
+                            data-replacelabel="{{#str}}replaceimage, qtype_imageselect{{/str}}"
+                            aria-label="{{#str}}replaceimage, qtype_imageselect{{/str}}"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}replaceimage, qtype_imageselect{{/str}}">
                         <i class="icon fa fa-upload fa-fw" aria-hidden="true"></i>
                         <span data-region="uploadtext" class="ms-1 d-none">{{#str}}uploadimage, qtype_imageselect{{/str}}</span>
-                        <input data-action="uploadimage" tabindex="-1" id="imagehandler-coverfiles-{{uniqid}}" name="uploadimage"
-                               type="file" class="visually-hidden" accept="image/jpeg,image/gif,image/png" />
-                    </label>
+                    </button>
                 </div>
+                {{! Opened by the upload button and the drop zone; kept out of the button so controls are not nested. }}
+                <input data-action="uploadimage" tabindex="-1" aria-hidden="true" id="imagehandler-coverfiles-{{uniqid}}"
+                       name="uploadimage" type="file" class="visually-hidden" accept="image/jpeg,image/gif,image/png" />
                 <div class="btn-group btn-group-sm" role="group" data-region="edittools">
                     <button type="button" data-action="undo" class="btn btn-outline-secondary icon-no-margin" disabled
                             aria-label="{{#str}}undoedit, qtype_imageselect{{/str}}" aria-keyshortcuts="Control+Z Meta+Z"

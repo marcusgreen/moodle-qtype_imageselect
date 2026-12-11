@@ -813,8 +813,7 @@
          editactions.querySelectorAll('button').forEach(button => {
              button.disabled = saving;
          });
-         uploadlabel.classList.toggle(selectors.classes.disabled, saving);
-         uploadlabel.setAttribute('aria-disabled', saving ? 'true' : 'false');
+         uploadlabel.disabled = saving;
          savechanges.disabled = saving;
          discardchanges.disabled = saving;
          if (!saving) {
@@ -925,16 +924,10 @@
          button.click();
      });
 
-     // The upload control is a label styled as a button; let the keyboard open
-     // the file picker the same way a click does.
-     uploadlabel.addEventListener('keydown', e => {
-         if (uploadlabel.classList.contains(selectors.classes.disabled)) {
-             return;
-         }
-         if (e.key === 'Enter' || e.key === ' ') {
-             e.preventDefault();
-             uploadimage.click();
-         }
+     // The upload button opens the (visually hidden) file input.
+     uploadlabel.addEventListener('click', e => {
+         e.preventDefault();
+         uploadimage.click();
      });
 
      // Rotate the cropper image 90 degrees anticlockwise.
@@ -1044,7 +1037,7 @@
      const imagebox = target.querySelector(selectors.regions.imagebox);
      const canDrop = e => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')
          && !editactions.classList.contains(selectors.classes.hidden)
-         && !uploadlabel.classList.contains(selectors.classes.disabled);
+         && !uploadlabel.disabled;
      ['dragenter', 'dragover'].forEach(type => {
          imagebox.addEventListener(type, e => {
              if (!canDrop(e)) {

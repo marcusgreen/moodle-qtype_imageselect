@@ -23,6 +23,29 @@
 
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+$string['addmoreimages'] = 'Add selectable images';
+$string['aspectratio'] = 'Aspect ratio';
+$string['aspectratiofree'] = 'Free';
+$string['correctresponse'] = 'Correct response';
+$string['cropapplyhint'] = 'Apply crop (Enter)';
+$string['cropcancelhint'] = 'Cancel crop (Esc)';
+$string['cropimage'] = 'Crop image';
+$string['cropoptions'] = 'Crop options';
+$string['deleteimage'] = 'Delete image';
+$string['discardchanges'] = 'Discard';
+$string['dropimage'] = 'Drop an image here or click to upload';
+$string['flipimagehorizontal'] = 'Flip horizontally';
+$string['flipimagevertical'] = 'Flip vertically';
+$string['imagelabel'] = 'Image label';
+$string['imagepenalty'] = 'Penalty';
+$string['imagepenalty_help'] = 'Penalty help';
+$string['imagepenalty_setting'] = 'Imagepenalty setting';
+$string['imagetools'] = 'Image tools';
+$string['incorrectresponse'] = 'Incorrect response';
+$string['iscorrect'] = 'Is correct response';
+$string['markonecorrect'] = 'At least one image must be marked as a correct response';
+$string['numimagestoadd'] = 'Number of images to add';
+$string['penalty'] = 'Penalty';
 $string['pluginname'] = 'Imageselect';
 $string['pluginname_help'] = 'Create a cloze question type with embedded response fields in the question text to enter a numeric
 or text value or select a value from a number of options.';
@@ -35,45 +58,17 @@ sub questions in the question text.
 So the student can enter a numeric or short text answer or choose an answer or answer(s) from
  using a select box, check boxes or radio boxes.';
 
- $string['imagelabel'] = 'Image label';
- $string['selectableitemheader'] = 'Selectable image {$a}';
- $string['iscorrect'] = 'Is correct response';
-
-$string['addmoreimages'] = 'Add selectable images';
-$string['numimagestoadd'] = 'Number of images to add';
- $string['questiontext'] = 'Question text';
- $string['questiontext_help'] = 'Help for the questiontext field';
-$string['penalty'] = 'Penalty';
-$string['uploadimage'] = 'Upload image';
-$string['replaceimage'] = 'Replace image';
-$string['dropimage'] = 'Drop an image here or click to upload';
-$string['crop'] = 'Crop';
-$string['deleteimage'] = 'Delete image';
-$string['cropimage'] = 'Crop image';
-$string['rotateimageright'] = 'Rotate right';
-$string['rotateimageleft'] = 'Rotate left';
-$string['flipimagehorizontal'] = 'Flip horizontally';
-$string['flipimagevertical'] = 'Flip vertically';
-$string['savechanges'] = 'Save changes';
-$string['discardchanges'] = 'Discard';
-$string['unsavededits'] = 'Unsaved edits';
-$string['imagetools'] = 'Image tools';
-$string['cropoptions'] = 'Crop options';
-$string['aspectratio'] = 'Aspect ratio';
-$string['aspectratiofree'] = 'Free';
-$string['cropapplyhint'] = 'Apply crop (Enter)';
-$string['cropcancelhint'] = 'Cancel crop (Esc)';
-$string['undoedit'] = 'Undo';
+  $string['questiontext'] = 'Question text';
+$string['questiontext_help'] = 'Help for the questiontext field';
 $string['redoedit'] = 'Redo';
+$string['replaceimage'] = 'Replace image';
 $string['resetimage'] = 'Reset to original';
-$string['confirm'] = 'Confirm';
-
-$string['confirm'] = 'Confirm';
-
 $string['resolutionlow'] = 'For best quality, we recommend a larger image of at last 512px width.';
-$string['imagepenalty'] = 'Penalty';
-$string['imagepenalty_help'] = 'Penalty help';
-$string['imagepenalty_setting'] = 'Imagepenalty setting';
-$string['markonecorrect'] = 'At least one image must be marked as a correct response';
-$string['correctresponse'] = 'Correct response';
-$string['incorrectresponse'] = 'Incorrect response';
+$string['rotateimageleft'] = 'Rotate left';
+$string['rotateimageright'] = 'Rotate right';
+$string['savechanges'] = 'Save changes';
+$string['selectableitemheader'] = 'Selectable image {$a}';
+
+  $string['undoedit'] = 'Undo';
+$string['unsavededits'] = 'Unsaved edits';
+$string['uploadimage'] = 'Upload image';
