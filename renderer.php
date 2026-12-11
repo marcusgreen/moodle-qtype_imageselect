@@ -70,9 +70,44 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
             $classes .= ' readonly';
         }
         return html_writer::div(
-            html_writer::div($question->format_questiontext($qa), 'qtext') . $choices,
+            html_writer::div($question->format_questiontext($qa), 'qtext') .
+                $this->question_audio($qa) .
+                $choices,
             $classes
         );
+    }
+
+    /**
+     * The player for the question audio, if the question has any.
+     *
+     * Uses the media players the admin has enabled, and falls back to a
+     * download link when none of them can play the file. It never autoplays.
+     *
+     * @param question_attempt $qa the question attempt to display.
+     * @return string HTML fragment, or '' if there is no question audio.
+     */
+    protected function question_audio(question_attempt $qa): string {
+        $question = $qa->get_question();
+        $file = self::get_area_file($qa, 'questionaudio', $question->id);
+        if (!$file) {
+            return '';
+        }
+        $url = self::get_url_for_file($qa, $file, 'questionaudio', $question->id);
+
+        $mediamanager = core_media_manager::instance($this->page);
+        $embedoptions = [core_media_manager::OPTION_BLOCK => true];
+        if (!$mediamanager->can_embed_url($url, $embedoptions)) {
+            $player = html_writer::link($url, get_string('questionaudiodownload', 'qtype_imageselect'));
+        } else {
+            $player = $mediamanager->embed_url(
+                $url,
+                get_string('questionaudiolabel', 'qtype_imageselect'),
+                0,
+                0,
+                $embedoptions
+            );
+        }
+        return html_writer::div($player, 'imageselect-audio');
     }
 
     /**
@@ -194,12 +229,12 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
         // alt text when there is no caption.
         $alt = $caption === '' ? get_string('imagealt', 'qtype_imageselect', $image->no) : '';
 
-        $file = self::get_image_file($qa, 'selectableimage', $image->id);
+        $file = self::get_area_file($qa, 'selectableimage', $image->id);
         if (!$file) {
             return html_writer::span($alt, 'imageselect-noimage');
         }
         $attributes = [
-            'src' => self::get_url_for_file($qa, $file, 'selectableimage', $image->id),
+            'src' => self::get_url_for_file($qa, $file, 'selectableimage', $image->id)->out(),
             'alt' => $alt,
             'class' => 'imageselect-image',
             'loading' => 'lazy',
@@ -212,14 +247,14 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
-     * Get the stored file for an image.
+     * Get the stored file in a file area, such as an image or the question audio.
      *
      * @param question_attempt $qa the question attempt.
      * @param string $filearea the file area.
-     * @param int $itemid the image id.
+     * @param int $itemid the image id, or the question id for the audio.
      * @return stored_file|null the file, or null if there is none.
      */
-    protected static function get_image_file(question_attempt $qa, string $filearea, int $itemid): ?stored_file {
+    protected static function get_area_file(question_attempt $qa, string $filearea, int $itemid): ?stored_file {
         $question = $qa->get_question();
         $fs = get_file_storage();
         foreach ($fs->get_area_files($question->contextid, 'qtype_imageselect', $filearea, $itemid, 'id') as $file) {
@@ -231,20 +266,20 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
-     * Get the URL to serve an image file within this attempt.
+     * Get the URL to serve a file within this attempt.
      *
      * @param question_attempt $qa the question attempt.
-     * @param stored_file $file the image file.
+     * @param stored_file $file the file.
      * @param string $filearea the file area.
-     * @param int $itemid the image id.
-     * @return string the URL.
+     * @param int $itemid the image id, or the question id for the audio.
+     * @return moodle_url the URL.
      */
     protected static function get_url_for_file(
         question_attempt $qa,
         stored_file $file,
         string $filearea,
         int $itemid
-    ): string {
+    ): moodle_url {
         $question = $qa->get_question();
         return moodle_url::make_pluginfile_url(
             $question->contextid,
@@ -253,6 +288,6 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
             $qa->get_usage_id() . '/' . $qa->get_slot() . '/' . $itemid,
             '/',
             $file->get_filename()
-        )->out();
+        );
     }
 }

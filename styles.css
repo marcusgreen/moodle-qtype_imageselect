@@ -8,6 +8,13 @@
   min-width: 0;
 }
 
+/* The question audio player sits between the question text and the images.
+   VideoJS sizes audio to its container, so cap the width. */
+.qtype_imageselect .imageselect-audio {
+  max-width: 30rem;
+  margin-top: 1rem;
+}
+
 .qtype_imageselect .imageselect-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));

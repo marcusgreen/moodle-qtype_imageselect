@@ -63,6 +63,8 @@ $string['questionaudio'] = 'Question audio';
 $string['questionaudio_help'] = 'Optional. An audio file, for example the question read aloud, that plays under the question text.
 
 If you do not have an audio file, you can record one with the "Record audio" button in the question text editor. That recording is part of the question text, not this audio slot.';
+$string['questionaudiodownload'] = 'Download the question audio';
+$string['questionaudiolabel'] = 'Question audio';
 $string['questiontext'] = 'Question text';
 $string['questiontext_help'] = 'Help for the questiontext field';
 $string['redoedit'] = 'Redo';

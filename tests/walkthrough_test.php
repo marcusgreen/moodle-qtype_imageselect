@@ -188,4 +188,58 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $qa = $this->quba->get_question_attempt($this->slot);
         $this->assertSame($allowed, $qa->check_file_access($this->displayoptions, $component, $filearea, $args, false));
     }
+
+    /**
+     * Create a stored question, optionally with a question audio file.
+     *
+     * @param bool $withaudio whether to add a question audio file.
+     * @return \qtype_imageselect_question the loaded question.
+     */
+    protected function make_stored_question(bool $withaudio): \qtype_imageselect_question {
+        global $USER;
+        $overrides = [];
+        if ($withaudio) {
+            $draftitemid = file_get_unused_draft_itemid();
+            get_file_storage()->create_file_from_string([
+                'contextid' => \context_user::instance($USER->id)->id,
+                'component' => 'user',
+                'filearea' => 'draft',
+                'itemid' => $draftitemid,
+                'filepath' => '/',
+                'filename' => 'question.mp3',
+            ], 'not really audio');
+            $overrides['questionaudio'] = $draftitemid;
+        }
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $overrides['category'] = $category->id;
+        $questiondata = $generator->create_question('imageselect', 'animals', $overrides);
+        return \question_bank::load_question($questiondata->id);
+    }
+
+    public function test_question_audio_player_shown(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $question = $this->make_stored_question(true);
+        $this->start_attempt_at_question($question, 'deferredfeedback', 1);
+
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringContainsString('imageselect-audio', $html);
+        $this->assertMatchesRegularExpression(
+            '~/qtype_imageselect/questionaudio/[^/]+/' . $this->slot . '/' . $question->id . '/question\.mp3~',
+            $html
+        );
+        $this->assertStringNotContainsString('autoplay', $html);
+        // The player comes before the images.
+        $this->assertLessThan(strpos($html, 'imageselect-grid'), strpos($html, 'imageselect-audio'));
+    }
+
+    public function test_no_question_audio_no_player(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->start_attempt_at_question($this->make_stored_question(false), 'deferredfeedback', 1);
+
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringNotContainsString('imageselect-audio', $html);
+    }
 }
