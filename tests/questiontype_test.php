@@ -13,11 +13,161 @@
 //
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace qtype_imageselect;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
+require_once($CFG->dirroot . '/question/type/imageselect/tests/helper.php');
+
 /**
- * Contains the helper class for the select image select question type tests.
+ * Unit tests for the imageselect question type class.
  *
- * @package    qtype
- * @copyright  Year Yourname
+ * @package    qtype_imageselect
+ * @copyright  2026 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-defined('MOODLE_INTERNAL') || die();
+#[\PHPUnit\Framework\Attributes\CoversClass(\qtype_imageselect::class)]
+final class questiontype_test extends \advanced_testcase {
+    /**
+     * Make a draft area holding one audio file.
+     *
+     * @return int the draft item id.
+     */
+    protected function make_audio_draft(): int {
+        global $USER;
+        $draftitemid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \context_user::instance($USER->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftitemid,
+            'filepath' => '/',
+            'filename' => 'question.mp3',
+        ], 'not really audio');
+        return $draftitemid;
+    }
+
+    /**
+     * Create an "animals" question with a question audio file.
+     *
+     * @return array the question and its category.
+     */
+    protected function create_question_with_audio(): array {
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('imageselect', 'animals', [
+            'category' => $category->id,
+            'questionaudio' => $this->make_audio_draft(),
+        ]);
+        return [$question, $category];
+    }
+
+    /**
+     * Count the non-directory files in a file area.
+     *
+     * @param int $contextid
+     * @param string $filearea
+     * @param int $itemid
+     * @return int
+     */
+    protected function count_files(int $contextid, string $filearea, int $itemid): int {
+        $fs = get_file_storage();
+        return count($fs->get_area_files($contextid, 'qtype_imageselect', $filearea, $itemid, 'id', false));
+    }
+
+    public function test_save_question_stores_audio(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        [$question, $category] = $this->create_question_with_audio();
+
+        $fs = get_file_storage();
+        $files = $fs->get_area_files($category->contextid, 'qtype_imageselect', 'questionaudio', $question->id, 'id', false);
+        $this->assertCount(1, $files);
+        $this->assertEquals('question.mp3', reset($files)->get_filename());
+    }
+
+    public function test_save_question_without_audio(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $question = $generator->create_question('imageselect', 'animals', ['category' => $category->id]);
+
+        $this->assertEquals(0, $this->count_files($category->contextid, 'questionaudio', $question->id));
+    }
+
+    public function test_move_files(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        [$question, $category] = $this->create_question_with_audio();
+        $imageids = $DB->get_fieldset_select('question_imageselect_images', 'id', 'questionid = ?', [$question->id]);
+        $this->assertCount(2, $imageids);
+
+        $course = $this->getDataGenerator()->create_course();
+        $qbank = $this->getDataGenerator()->create_module('qbank', ['course' => $course->id]);
+        $newcontextid = \context_module::instance($qbank->cmid)->id;
+
+        \question_bank::get_qtype('imageselect')->move_files($question->id, $category->contextid, $newcontextid);
+
+        $this->assertEquals(0, $this->count_files($category->contextid, 'questionaudio', $question->id));
+        $this->assertEquals(1, $this->count_files($newcontextid, 'questionaudio', $question->id));
+        foreach ($imageids as $imageid) {
+            $this->assertEquals(0, $this->count_files($category->contextid, 'selectableimage', $imageid));
+            $this->assertEquals(1, $this->count_files($newcontextid, 'selectableimage', $imageid));
+        }
+    }
+
+    public function test_delete_question_removes_files_and_images(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        [$question, $category] = $this->create_question_with_audio();
+        $imageids = $DB->get_fieldset_select('question_imageselect_images', 'id', 'questionid = ?', [$question->id]);
+        $this->assertEquals(1, $this->count_files($category->contextid, 'selectableimage', reset($imageids)));
+
+        \question_bank::get_qtype('imageselect')->delete_question($question->id, $category->contextid);
+
+        $this->assertEquals(0, $this->count_files($category->contextid, 'questionaudio', $question->id));
+        foreach ($imageids as $imageid) {
+            $this->assertEquals(0, $this->count_files($category->contextid, 'selectableimage', $imageid));
+        }
+        $this->assertFalse($DB->record_exists('question_imageselect_images', ['questionid' => $question->id]));
+    }
+
+    public function test_save_question_removes_files_of_removed_images(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        [$question, $category] = $this->create_question_with_audio();
+        $imageids = $DB->get_fieldset_sql(
+            'SELECT id FROM {question_imageselect_images} WHERE questionid = ? ORDER BY no',
+            [$question->id]
+        );
+        $removedid = end($imageids);
+
+        // Re-save with only the first image.
+        $formdata = (new \qtype_imageselect_test_helper())->get_imageselect_question_form_data_animals();
+        $formdata->id = $question->id;
+        $formdata->context = \context::instance_by_id($category->contextid);
+        foreach (['imageitem', 'imagelabel', 'fraction'] as $field) {
+            $formdata->$field = array_slice($formdata->$field, 0, 1);
+        }
+        $formdata->fraction[0] = 1;
+        $formdata->noitems = 1;
+        \question_bank::get_qtype('imageselect')->save_question_options($formdata);
+
+        $this->assertEquals(0, $this->count_files($category->contextid, 'selectableimage', $removedid));
+        $this->assertFalse($DB->record_exists('question_imageselect_images', ['id' => $removedid]));
+        // No questionaudio in the form data means the saved audio is left alone.
+        $this->assertEquals(1, $this->count_files($category->contextid, 'questionaudio', $question->id));
+    }
+}

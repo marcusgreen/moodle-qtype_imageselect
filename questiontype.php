@@ -43,7 +43,17 @@ class qtype_imageselect extends question_type {
     }
 
     public function move_files($questionid, $oldcontextid, $newcontextid) {
+        global $DB;
+        $fs = get_file_storage();
+
         parent::move_files($questionid, $oldcontextid, $newcontextid);
+        $fs->move_area_files_to_new_context($oldcontextid, $newcontextid, 'qtype_imageselect', 'questionaudio', $questionid);
+        $imageids = $DB->get_fieldset_select('question_imageselect_images', 'id', 'questionid = ?', [$questionid]);
+        foreach ($imageids as $imageid) {
+            $fs->move_area_files_to_new_context($oldcontextid, $newcontextid, 'qtype_imageselect', 'selectableimage', $imageid);
+        }
+
+        $this->move_files_in_combined_feedback($questionid, $oldcontextid, $newcontextid);
         $this->move_files_in_hints($questionid, $oldcontextid, $newcontextid);
     }
     /**
@@ -115,8 +125,23 @@ class qtype_imageselect extends question_type {
             }
         }
         if (!empty($oldimageids)) {
+            $fs = get_file_storage();
+            foreach ($oldimageids as $oldimageid) {
+                $fs->delete_area_files($formdata->context->id, 'qtype_imageselect', 'selectableimage', $oldimageid);
+            }
             list($sql, $params) = $DB->get_in_or_equal(array_values($oldimageids));
             $DB->delete_records_select('question_imageselect_images', "id {$sql}", $params);
+        }
+
+        if (isset($formdata->questionaudio)) {
+            file_save_draft_area_files(
+                $formdata->questionaudio,
+                $formdata->context->id,
+                'qtype_imageselect',
+                'questionaudio',
+                $formdata->id,
+                ['subdirs' => 0, 'maxbytes' => 0, 'maxfiles' => 1]
+            );
         }
 
     }
@@ -210,8 +235,39 @@ class qtype_imageselect extends question_type {
         return [];
     }
 
+    /**
+     * Delete all the files belonging to this question.
+     *
+     * @param int $questionid the question being deleted.
+     * @param int $contextid the context the question is in.
+     */
     protected function delete_files($questionid, $contextid) {
-      }
+        global $DB;
+        $fs = get_file_storage();
+
+        parent::delete_files($questionid, $contextid);
+        $fs->delete_area_files($contextid, 'qtype_imageselect', 'questionaudio', $questionid);
+        $imageids = $DB->get_fieldset_select('question_imageselect_images', 'id', 'questionid = ?', [$questionid]);
+        foreach ($imageids as $imageid) {
+            $fs->delete_area_files($contextid, 'qtype_imageselect', 'selectableimage', $imageid);
+        }
+
+        $this->delete_files_in_combined_feedback($questionid, $contextid);
+        $this->delete_files_in_hints($questionid, $contextid);
+    }
+
+    /**
+     * Delete a question, including its image rows.
+     *
+     * @param int $questionid the question being deleted.
+     * @param int $contextid the context the question is in.
+     */
+    public function delete_question($questionid, $contextid) {
+        global $DB;
+        // The parent deletes the files first, which needs the image rows.
+        parent::delete_question($questionid, $contextid);
+        $DB->delete_records('question_imageselect_images', ['questionid' => $questionid]);
+    }
 
     /**
      * Executed at runtime (in a quiz or preview).
