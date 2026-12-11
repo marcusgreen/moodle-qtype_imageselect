@@ -203,24 +203,81 @@ class qtype_imageselect extends question_type {
         }
     }
 
+    /**
+     * Import an imageselect question from Moodle XML.
+     *
+     * Returns the same data as the edit form, with the image and audio
+     * files in draft areas, so save_question_options() saves it.
+     *
+     * @param array $data the question XML, as parsed by xmlize().
+     * @param stdClass $question not used.
+     * @param qformat_xml $format the importer.
+     * @param mixed $extra not used.
+     * @return stdClass|false the question data, or false if this is not an imageselect question.
+     */
     public function import_from_xml($data, $question, qformat_xml $format, $extra = null) {
-        if (!isset($data['@']['type']) || 'question_imageselect' != $data['@']['type']) {
+        if (!isset($data['@']['type']) || $data['@']['type'] != $this->name()) {
             return false;
         }
-        $question = parent::import_from_xml($data, $question, $format, null);
+        $question = $format->import_headers($data);
+        $question->qtype = $this->name();
+        $question->imagepenalty = $format->getpath($data, ['#', 'imagepenalty', 0, '#'], 1);
+
+        $audioxml = $format->getpath($data, ['#', 'questionaudio', 0, '#', 'file'], []);
+        if ($audioxml) {
+            $question->questionaudio = $format->import_files_as_draft($audioxml);
+        }
+
+        $question->imageitem = [];
+        $question->imagelabel = [];
+        $question->fraction = [];
+        foreach ($format->getpath($data, ['#', 'image'], []) as $imagexml) {
+            $imageindex = $format->getpath($imagexml, ['#', 'no', 0, '#'], 0) - 1;
+            $filexml = $format->getpath($imagexml, ['#', 'file'], []);
+            $question->imageitem[$imageindex] = $format->import_files_as_draft($filexml) ?? file_get_unused_draft_itemid();
+            $question->imagelabel[$imageindex] = $format->getpath($imagexml, ['#', 'text', 0, '#'], '', true);
+            $question->fraction[$imageindex] = $format->getpath($imagexml, ['#', 'fraction', 0, '#'], 0);
+        }
+        ksort($question->imageitem);
+        $question->noitems = count($question->imageitem);
+
         $format->import_combined_feedback($question, $data, true);
         $format->import_hints($question, $data, true, false, $format->get_format($question->questiontextformat));
 
         return $question;
     }
 
+    /**
+     * Export an imageselect question to Moodle XML, including its files.
+     *
+     * @param stdClass $question the question data.
+     * @param qformat_xml $format the exporter.
+     * @param mixed $extra not used.
+     * @return string the XML for the question type specific part.
+     */
     public function export_to_xml($question, qformat_xml $format, $extra = null) {
-        global $CFG;
-        $pluginmanager = core_plugin_manager::instance();
-        $gapfillinfo = $pluginmanager->get_plugin_info('question_imageselect');
+        $fs = get_file_storage();
+        $contextid = $question->contextid;
+
         $output = parent::export_to_xml($question, $format);
-        // TODO
-        $output .= $format->write_combined_feedback($question->options, $question->id, $question->contextid);
+        $output .= $format->write_combined_feedback($question->options, $question->id, $contextid);
+
+        $files = $fs->get_area_files($contextid, 'qtype_imageselect', 'questionaudio', $question->id);
+        if ($audio = $format->write_files($files)) {
+            $output .= "    <questionaudio>\n      {$audio}    </questionaudio>\n";
+        }
+
+        foreach ($question->options->images as $image) {
+            $files = $fs->get_area_files($contextid, 'qtype_imageselect', 'selectableimage', $image->id);
+            $output .= "    <image>\n";
+            $output .= "      <no>{$image->no}</no>\n";
+            $output .= $format->writetext($image->label, 3);
+            $output .= "      <fraction>{$image->fraction}</fraction>\n";
+            if ($imagefiles = $format->write_files($files)) {
+                $output .= "      {$imagefiles}";
+            }
+            $output .= "    </image>\n";
+        }
 
         return $output;
     }

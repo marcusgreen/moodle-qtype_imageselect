@@ -170,4 +170,88 @@ final class questiontype_test extends \advanced_testcase {
         // No questionaudio in the form data means the saved audio is left alone.
         $this->assertEquals(1, $this->count_files($category->contextid, 'questionaudio', $question->id));
     }
+
+    /**
+     * Export a question to Moodle XML.
+     *
+     * @param int $questionid
+     * @return string the XML for the question, inside <quiz>.
+     */
+    protected function export_question(int $questionid): string {
+        global $CFG;
+        require_once($CFG->dirroot . '/question/format/xml/format.php');
+        $questiondata = \question_bank::load_question_data($questionid);
+        $exporter = new \qformat_xml();
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<quiz>\n" . $exporter->writequestion($questiondata) . "</quiz>\n";
+    }
+
+    public function test_export_to_xml(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        [$question] = $this->create_question_with_audio();
+        $xml = $this->export_question($question->id);
+
+        $this->assertStringContainsString('<question type="imageselect">', $xml);
+        $this->assertStringContainsString('<imagepenalty>1.0000000</imagepenalty>', $xml);
+        $this->assertMatchesRegularExpression('~<questionaudio>\s*<file name="question.mp3" path="/" encoding="base64">~', $xml);
+        $this->assertMatchesRegularExpression(
+            '~<image>\s*<no>1</no>\s*<text>Square</text>\s*<fraction>0.0000000</fraction>\s*' .
+                '<file name="square_600x600.jpg" path="/" encoding="base64">[^<]+</file>\s*</image>~',
+            $xml
+        );
+        $this->assertMatchesRegularExpression('~<image>\s*<no>2</no>\s*<text>Tall</text>\s*<fraction>1.0000000</fraction>~', $xml);
+        $this->assertStringContainsString(\test_question_maker::STANDARD_OVERALL_CORRECT_FEEDBACK, $xml);
+    }
+
+    public function test_xml_round_trip(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        [$question] = $this->create_question_with_audio();
+        $xmlfile = make_request_directory() . '/question.xml';
+        file_put_contents($xmlfile, $this->export_question($question->id));
+
+        // Import into a new question bank.
+        $course = $this->getDataGenerator()->create_course();
+        $qbank = $this->getDataGenerator()->create_module('qbank', ['course' => $course->id]);
+        $context = \context_module::instance($qbank->cmid);
+        $importer = new \qformat_xml();
+        $importer->setContexts([$context]);
+        $importer->setCourse($course);
+        $importer->setCategory(question_get_default_category($context->id, true));
+        $importer->setFilename($xmlfile);
+        $importer->setRealfilename('question.xml');
+        $importer->setMatchgrades('error');
+        $importer->setStoponerror(true);
+        $importer->set_display_progress(false);
+        $this->assertTrue($importer->importprocess());
+
+        $newid = $DB->get_field_sql(
+            'SELECT MAX(id) FROM {question} WHERE qtype = ?',
+            ['imageselect']
+        );
+        $this->assertNotEquals($question->id, $newid);
+        $new = \question_bank::load_question_data($newid);
+
+        $this->assertEquals('Image select animals', $new->name);
+        $this->assertEquals(1, $new->options->imagepenalty);
+        $this->assertEquals(
+            \test_question_maker::STANDARD_OVERALL_PARTIALLYCORRECT_FEEDBACK,
+            $new->options->partiallycorrectfeedback
+        );
+        $images = array_values($new->options->images);
+        $this->assertEquals(['Square', 'Tall'], array_column($images, 'label'));
+        $this->assertEquals([0, 1], array_map('floatval', array_column($images, 'fraction')));
+        $this->assertEquals(1, $this->count_files($context->id, 'selectableimage', $images[0]->id));
+        $this->assertEquals(1, $this->count_files($context->id, 'selectableimage', $images[1]->id));
+        $this->assertEquals(1, $this->count_files($context->id, 'questionaudio', $newid));
+
+        // A second export of the imported question gives the same XML, apart from the question id.
+        $this->assertEquals(
+            preg_replace('~<!-- question: \d+  -->~', '', $this->export_question($question->id)),
+            preg_replace('~<!-- question: \d+  -->~', '', $this->export_question($newid))
+        );
+    }
 }
