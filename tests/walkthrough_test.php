@@ -144,4 +144,48 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
             )
         );
     }
+
+    /**
+     * File areas and arguments, and whether access should be allowed.
+     *
+     * The question id is 418 and the image ids are 42, 43 and 44.
+     *
+     * @return array
+     */
+    public static function check_file_access_provider(): array {
+        return [
+            'own image' => ['qtype_imageselect', 'selectableimage', [43, 'a.png'], true],
+            'another question\'s image' => ['qtype_imageselect', 'selectableimage', [99, 'a.png'], false],
+            'own audio' => ['qtype_imageselect', 'questionaudio', [418, 'a.mp3'], true],
+            'another question\'s audio' => ['qtype_imageselect', 'questionaudio', [419, 'a.mp3'], false],
+            'unknown plugin area' => ['qtype_imageselect', 'somethingelse', [418, 'a.mp3'], false],
+            'question text' => ['question', 'questiontext', [418, 'a.mp3'], true],
+            'another question\'s text' => ['question', 'questiontext', [419, 'a.mp3'], false],
+            'general feedback' => ['question', 'generalfeedback', [418, 'a.png'], true],
+            'correct feedback' => ['question', 'correctfeedback', [418, 'a.png'], true],
+            'incorrect feedback, not given' => ['question', 'incorrectfeedback', [418, 'a.png'], false],
+            'other component' => ['qtype_multichoice', 'answer', [418, 'a.png'], false],
+        ];
+    }
+
+    /**
+     * check_file_access() serves the plugin's own areas only for this
+     * question, and leaves question text and feedback to core.
+     *
+     * @param string $component the component.
+     * @param string $filearea the file area.
+     * @param array $args the file path after the usage id and slot.
+     * @param bool $allowed whether access should be allowed.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('check_file_access_provider')]
+    public function test_check_file_access(string $component, string $filearea, array $args, bool $allowed): void {
+        $question = $this->make_question();
+        $question->id = 418;
+        $this->start_attempt_at_question($question, 'deferredfeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'on']);
+        $this->finish();
+
+        $qa = $this->quba->get_question_attempt($this->slot);
+        $this->assertSame($allowed, $qa->check_file_access($this->displayoptions, $component, $filearea, $args, false));
+    }
 }
