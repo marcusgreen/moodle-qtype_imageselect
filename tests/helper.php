@@ -32,7 +32,7 @@ require_once($CFG->dirroot . '/question/type/imageselect/questiontype.php');
  * @copyright  2021 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class qtype_imageselect_helper extends question_test_helper {
+class qtype_imageselect_test_helper extends question_test_helper {
 
     /**
      *  must be implemented or class made abstract
@@ -40,7 +40,54 @@ class qtype_imageselect_helper extends question_test_helper {
      * @return string
      */
     public function get_test_questions() {
-        return [];
+        return ['animals'];
+    }
+
+    /**
+     * Form data for a question with two labelled images, where only the
+     * second ("Tall") is correct. Used by the question generator, e.g. the
+     * Behat step "the following questions exist" with template "animals".
+     *
+     * @return stdClass the form data.
+     */
+    public function get_imageselect_question_form_data_animals() {
+        global $CFG, $USER;
+
+        $images = [
+            ['file' => 'square_600x600.jpg', 'label' => 'Square', 'fraction' => 0],
+            ['file' => 'tall_300x900.jpg', 'label' => 'Tall', 'fraction' => 1],
+        ];
+
+        $fromform = new stdClass();
+        $fromform->name = 'Image select animals';
+        $fromform->questiontext = ['text' => '<p>Select the tall image</p>', 'format' => FORMAT_HTML];
+        $fromform->generalfeedback = ['text' => '', 'format' => FORMAT_HTML];
+        $fromform->defaultmark = 1;
+        $fromform->imagepenalty = 1;
+        $fromform->noitems = count($images);
+        $fromform->imageitem = [];
+        $fromform->imagelabel = [];
+        $fromform->fraction = [];
+
+        $fs = get_file_storage();
+        $usercontext = context_user::instance($USER->id);
+        foreach ($images as $image) {
+            $draftitemid = file_get_unused_draft_itemid();
+            $fs->create_file_from_pathname([
+                'contextid' => $usercontext->id,
+                'component' => 'user',
+                'filearea' => 'draft',
+                'itemid' => $draftitemid,
+                'filepath' => '/',
+                'filename' => $image['file'],
+            ], $CFG->dirroot . '/question/type/imageselect/tests/fixtures/sampleimages/' . $image['file']);
+            $fromform->imageitem[] = $draftitemid;
+            $fromform->imagelabel[] = $image['label'];
+            $fromform->fraction[] = $image['fraction'];
+        }
+
+        test_question_maker::set_standard_combined_feedback_form_data($fromform);
+        return $fromform;
     }
 
 

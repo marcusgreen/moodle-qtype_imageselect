@@ -17,177 +17,232 @@
 /**
  * imageselect question renderer class.
  *
- * @package    qtype
- * @subpackage imageselect
+ * @package    qtype_imageselect
  * @copyright  Marcus Green 2021
-
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-
 defined('MOODLE_INTERNAL') || die();
 
+require_once($CFG->dirroot . '/question/type/rendererbase.php');
 
 /**
  * Generates the output for imageselect questions.
  *
- * @copyright  Marcus Green 2019
-*
- * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
-
-require_once($CFG->dirroot . '/question/type/rendererbase.php');
-// require_once($CFG->dirroot . '/question/type/ddimageortext/rendererbase.php');
-
-/*
-<li class="h5p-multi-media-choice-list-item"
-    role="checkbox" aria-checked="true" aria-disabled="false"
-    aria-label="something" title="or other"
-    tabindex="0"
-    style="position: absolute; left: 313.5px; top: 0px; width: 293.5px;">
-<div class="h5p-multi-media-choice-option h5p-multi-media-choice-enabled h5p-multi-media-choice-selected">
-    <div class="h5p-multi-media-choice-media-wrapper">
-    <img src="http://localhost/wsel/pluginfile.php/32/mod_hvp/content/1/images/file-6154ab323b0f3.png"
-    class="h5p-multi-media-choice-media">
-</div>
-
-</div>
-</li>
-
-*/
-
-/**
- * Generates the output for drag-and-drop markers questions.
+ * Each image is a native checkbox with a label wrapping the image, laid out
+ * as a grid of tiles. Selection, keyboard use and screen reader state come
+ * from the checkbox itself, so no JavaScript is needed.
  *
- * @copyright  2010 The Open University
+ * @copyright  Marcus Green 2021
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
-
-    public function formulation_and_controls(question_attempt $qa,
-        question_display_options $options) {
-
+    /**
+     * Render the question text and the selectable images.
+     *
+     * @param question_attempt $qa the question attempt to display.
+     * @param question_display_options $options controls what should and should not be displayed.
+     * @return string HTML fragment.
+     */
+    public function formulation_and_controls(question_attempt $qa, question_display_options $options) {
+        $question = $qa->get_question();
         $response = $qa->get_last_qt_data();
 
-        $this->page->requires->js_call_amd('qtype_imageselect/image_select', 'init');
-
-        $question = $qa->get_question();
-
-        $output = '';
-        $output .= $question->format_questiontext($qa);
+        $tiles = '';
         foreach ($question->images as $image) {
-            $isselected = $question->is_image_selected($image->no, $response);
-            $output .= $this->embedded_element($qa, $image, $options, $isselected);
-
-        }
-        $output = html_writer::tag('div', $output, ['class' => 'qtext qtype_imageselect']);
-        // $output .= '<script src="https://cdn.jsdelivr.net/npm/lozad/dist/lozad.min.js"></script>';
-        // $output .= '<script>
-        // debugger;
-        // console.log("hello");
-        // const observer = lozad();
-        // observer.observe();
-        // </script>';
-        return $output;
-    }
-    public function embedded_element(question_attempt $qa, $image,  question_display_options $options, $isselected) {
-        $image->item = $this->get_input_id($qa, $image->no);
-        $image->classes[] = "selectableimage";
-        $class = $isselected ? ' selected' : '';
-
-        $question = $qa->get_question();
-        $feedbackimage = '';
-        $iscorrect = false;
-        $containerclass = '';
-        if ($isselected) {
-            $iscorrect = $question->is_correct_selection($image->no);
-            $feedbackimage = $this->feedback_icon($iscorrect);
-            $containerclass = $iscorrect ? 'containercorrect' : 'containerincorrect';
+            $selected = $question->is_image_selected($image->no, $response);
+            $tiles .= $this->image_tile($qa, $image, $options, $selected);
         }
 
-        $fileurl = self::get_url_for_image($qa, 'selectableimage', $image->id);
+        $legend = html_writer::tag(
+            'legend',
+            get_string('imagestochoose', 'qtype_imageselect'),
+            ['class' => 'visually-hidden']
+        );
+        $choices = html_writer::tag(
+            'fieldset',
+            $legend . html_writer::div($tiles, 'imageselect-grid'),
+            ['class' => 'imageselect-choices']
+        );
 
-        $checkboxprops = [
-            'type'   => 'checkbox',
-            'name'   => $image->item,
-            'value'  => 'on',
-            'id'     => 'imagecheck_p' . $image->no,
-            'class'  => 'selcheck ' . ($isselected ? 'selected' : ''),
-            'hidden' => 'true',
-        ];
-        if ($isselected) {
-            $checkboxprops['checked'] = 'checked';
+        $classes = 'qtype_imageselect';
+        if ($options->readonly) {
+            $classes .= ' readonly';
         }
-
-        $hiddenprops = [
-            'type'  => 'hidden',
-            'name'  => $image->item,
-            'value' => 'off',
-        ];
-
-        $imageitem  = '<div role="checkbox" name="selectableimage_p' . $image->no . '">';
-        $imageitem .= '<div class="imagecontainer ' . $containerclass . '">';
-        $imageitem .= $feedbackimage;
-        $imageitem .= '<img class="selectableimage' . $class . '" name="' . $image->item . '"'
-            . ' id="selectableimage-' . $image->item . '" src="' . $fileurl . '" loading="lazy">';
-        $imageitem .= '</div>';
-        $imageitem .= html_writer::empty_tag('input', $hiddenprops);
-        $imageitem .= html_writer::empty_tag('input', $checkboxprops);
-        $imageitem .= '</div>';
-        return $imageitem;
-    }
-    public function feedback_icon(int $iscorrect): string {
-        if ($iscorrect) {
-            return  '<i  title="'.get_string("correctresponse", "qtype_imageselect").'" class="fa fa-check-circle correct" aria-hidden="true"></i>';
-        }
-        return '<i title="'.get_string("incorrectresponse", "qtype_imageselect").'" class="fa fa-times-circle incorrect" aria-hidden="true"></i>';
-    }
-    /**
-     * Creates the name of the field/checkbox
-     * that identifies the selectable item
-     *
-     * @param question_attempt $qa
-     * @param int $place
-     * @return string
-     */
-    protected function get_input_id(question_attempt $qa, $place) {
-        /* prefix is the number of this question attempt */
-        $qprefix = $qa->get_qt_field_name('');
-        $inputname = $qprefix . 'p' . ($place);
-        return $inputname;
+        return html_writer::div(
+            html_writer::div($question->format_questiontext($qa), 'qtext') . $choices,
+            $classes
+        );
     }
 
     /**
-     * Returns the URL for an image
+     * Render one selectable image as a tile.
      *
-     * @param object $qa Question attempt object
-     * @param string $filearea File area descriptor
-     * @param int $itemid Item id to get
-     * @return string Output url, or null if not found
+     * The hidden "off" input before the checkbox keeps the existing response
+     * format: an unticked image still submits p{no}=off. As in
+     * qtype_multichoice, it is left out when the question is readonly,
+     * since nothing is submitted then.
+     *
+     * @param question_attempt $qa the question attempt.
+     * @param stdClass $image the image record (id, no, label, labelformat, fraction).
+     * @param question_display_options $options display options.
+     * @param bool $selected whether the student has selected this image.
+     * @return string HTML for the tile.
      */
-    protected static function get_url_for_image(question_attempt $qa, $filearea, $itemid = 0) {
+    protected function image_tile(
+        question_attempt $qa,
+        stdClass $image,
+        question_display_options $options,
+        bool $selected
+    ): string {
         $question = $qa->get_question();
-        $qubaid = $qa->get_usage_id();
-        $slot = $qa->get_slot();
+        $fieldname = $qa->get_qt_field_name('p' . $image->no);
+
+        // Feedback state, only once correctness is being shown.
+        $tileclasses = ['imageselect-tile'];
+        $feedback = '';
+        $missedtag = '';
+        if ($options->correctness) {
+            $correct = (bool) $question->is_correct_selection($image->no);
+            if ($selected) {
+                $tileclasses[] = $correct ? 'is-correct' : 'is-incorrect';
+                $feedback = html_writer::span($this->feedback_image($correct ? 1 : 0), 'imageselect-feedback');
+            } else if ($correct && $options->rightanswer) {
+                $tileclasses[] = 'is-missed';
+                $missedtag = html_writer::span(
+                    get_string('correctanswer', 'qtype_imageselect'),
+                    'imageselect-missed badge'
+                );
+            }
+        }
+
+        $hidden = '';
+        if (!$options->readonly) {
+            $hidden = html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $fieldname, 'value' => 'off']);
+        }
+
+        $checkbox = [
+            'type' => 'checkbox',
+            'name' => $fieldname,
+            'id' => $fieldname,
+            'value' => 'on',
+            'class' => 'imageselect-input visually-hidden',
+        ];
+        if ($selected) {
+            $checkbox['checked'] = 'checked';
+        }
+        if ($options->readonly) {
+            $checkbox['disabled'] = 'disabled';
+        }
+
+        // The caption names the image; without one, fall back to the alt text.
+        $caption = '';
+        if (trim($image->label ?? '') !== '') {
+            $caption = $question->format_text(
+                $image->label,
+                $image->labelformat ?? FORMAT_HTML,
+                $qa,
+                'qtype_imageselect',
+                'imagelabel',
+                $image->id
+            );
+        }
+
+        $label = html_writer::span(
+            $this->image_tag($qa, $image, $caption) .
+                html_writer::span(
+                    $this->output->pix_icon('e/tick', '', 'moodle', ['class' => 'iconsmall']),
+                    'imageselect-check',
+                    ['aria-hidden' => 'true']
+                ) .
+                $feedback,
+            'imageselect-frame'
+        );
+        if ($caption !== '') {
+            $label .= html_writer::span($caption, 'imageselect-caption');
+        }
+        $label .= $missedtag;
+
+        return html_writer::div(
+            $hidden .
+                html_writer::empty_tag('input', $checkbox) .
+                html_writer::tag('label', $label, ['for' => $fieldname, 'class' => 'imageselect-label']),
+            implode(' ', $tileclasses)
+        );
+    }
+
+    /**
+     * The <img> for a tile, sized from the stored file to avoid layout shift.
+     *
+     * @param question_attempt $qa the question attempt.
+     * @param stdClass $image the image record.
+     * @param string $caption the formatted caption, or '' if there is none.
+     * @return string HTML for the image, or a placeholder if the file is missing.
+     */
+    protected function image_tag(question_attempt $qa, stdClass $image, string $caption): string {
+        // A caption already names the image for screen readers, so only use
+        // alt text when there is no caption.
+        $alt = $caption === '' ? get_string('imagealt', 'qtype_imageselect', $image->no) : '';
+
+        $file = self::get_image_file($qa, 'selectableimage', $image->id);
+        if (!$file) {
+            return html_writer::span($alt, 'imageselect-noimage');
+        }
+        $attributes = [
+            'src' => self::get_url_for_file($qa, $file, 'selectableimage', $image->id),
+            'alt' => $alt,
+            'class' => 'imageselect-image',
+            'loading' => 'lazy',
+        ];
+        if ($info = $file->get_imageinfo()) {
+            $attributes['width'] = $info['width'];
+            $attributes['height'] = $info['height'];
+        }
+        return html_writer::empty_tag('img', $attributes);
+    }
+
+    /**
+     * Get the stored file for an image.
+     *
+     * @param question_attempt $qa the question attempt.
+     * @param string $filearea the file area.
+     * @param int $itemid the image id.
+     * @return stored_file|null the file, or null if there is none.
+     */
+    protected static function get_image_file(question_attempt $qa, string $filearea, int $itemid): ?stored_file {
+        $question = $qa->get_question();
         $fs = get_file_storage();
-        if ($filearea == 'bgimage') {
-            $itemid = $question->id;
-        }
-        $componentname = $question->qtype->plugin_name();
-        $draftfiles = $fs->get_area_files($question->contextid, $componentname,
-                                                                        $filearea, $itemid, 'id');
-        if ($draftfiles) {
-            foreach ($draftfiles as $file) {
-                if ($file->is_directory()) {
-                    continue;
-                }
-                $url = moodle_url::make_pluginfile_url($question->contextid, $componentname,
-                                            $filearea, "$qubaid/$slot/{$itemid}", '/',
-                                            $file->get_filename());
-                return $url->out();
+        foreach ($fs->get_area_files($question->contextid, 'qtype_imageselect', $filearea, $itemid, 'id') as $file) {
+            if (!$file->is_directory()) {
+                return $file;
             }
         }
         return null;
     }
 
+    /**
+     * Get the URL to serve an image file within this attempt.
+     *
+     * @param question_attempt $qa the question attempt.
+     * @param stored_file $file the image file.
+     * @param string $filearea the file area.
+     * @param int $itemid the image id.
+     * @return string the URL.
+     */
+    protected static function get_url_for_file(
+        question_attempt $qa,
+        stored_file $file,
+        string $filearea,
+        int $itemid
+    ): string {
+        $question = $qa->get_question();
+        return moodle_url::make_pluginfile_url(
+            $question->contextid,
+            'qtype_imageselect',
+            $filearea,
+            $qa->get_usage_id() . '/' . $qa->get_slot() . '/' . $itemid,
+            '/',
+            $file->get_filename()
+        )->out();
+    }
 }
