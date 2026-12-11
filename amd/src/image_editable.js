@@ -33,7 +33,10 @@
          rotateright: '[data-action="rotateright"]',
          uploadimage: '[data-action="uploadimage"]',
          deleteimage: '[data-action="deleteimage"]',
-         savechanges: '[data-action="savechanges"]'
+         savechanges: '[data-action="savechanges"]',
+         cropapply: '[data-action="cropapply"]',
+         cropcancel: '[data-action="cropcancel"]',
+         aspectratio: '[data-action="aspectratio"]'
      },
      regions: {
          imagehandler: '[data-region="imagehandler"]',
@@ -43,6 +46,8 @@
          zoomslider: '.cr-slider',
          editactions: '[data-region="editactions"]',
          confirmactions: '[data-region="confirmactions"]',
+         cropactions: '[data-region="cropactions"]',
+         uploadinputlabel: '[data-region="uploadinputlabel"]',
          spinner: '[data-region="spinner"]',
          hiddenFormField: '[data-region="hiddenformfield"]'
      },
@@ -51,9 +56,33 @@
          saving: 'saving',
          deleting: 'deleting',
          disabled: 'disabled',
-         enabled: 'js-enabled'
+         enabled: 'js-enabled',
+         active: 'active',
+         cropping: 'cropping'
      }
  };
+
+ /**
+  * Cropper.js v2 template. Unlike the library default, the selection starts
+  * hidden (it is only shown in crop mode), the image cannot be dragged around,
+  * and a shade dims everything outside the selection while cropping.
+  */
+ const cropperTemplate = '<cropper-canvas background>'
+     + '<cropper-image rotatable scalable></cropper-image>'
+     + '<cropper-shade hidden></cropper-shade>'
+     + '<cropper-selection hidden movable resizable outlined>'
+     + '<cropper-grid role="grid" bordered covered></cropper-grid>'
+     + '<cropper-handle action="move" plain></cropper-handle>'
+     + '<cropper-handle action="n-resize"></cropper-handle>'
+     + '<cropper-handle action="e-resize"></cropper-handle>'
+     + '<cropper-handle action="s-resize"></cropper-handle>'
+     + '<cropper-handle action="w-resize"></cropper-handle>'
+     + '<cropper-handle action="ne-resize"></cropper-handle>'
+     + '<cropper-handle action="nw-resize"></cropper-handle>'
+     + '<cropper-handle action="se-resize"></cropper-handle>'
+     + '<cropper-handle action="sw-resize"></cropper-handle>'
+     + '</cropper-selection>'
+     + '</cropper-canvas>';
  /**
   * Get human file size from bytes.
   *
@@ -125,7 +154,7 @@
  };
 
 /**
-  * Show delete option
+  * Enable or disable the delete button.
   * @param  {HTMLElement} target DOM node of the editable image
   * @param  {Bool} show
   */
@@ -133,13 +162,10 @@
      const deleteimage = target.querySelector(selectors.actions.deleteimage);
      if (show) {
          deleteimage.classList.add(selectors.classes.enabled);
-         deleteimage.classList.remove(selectors.classes.hidden);
-         deleteimage.setAttribute('tabindex', 0);
      } else {
          deleteimage.classList.remove(selectors.classes.enabled);
-         deleteimage.classList.add(selectors.classes.hidden);
-         deleteimage.setAttribute('tabindex', -1);
      }
+     deleteimage.disabled = !show;
   };
 
  /**
@@ -148,18 +174,16 @@
   * @param  {HTMLElement} target DOM node of the editable image
   */
  const showEditActions = target => {
-     const currentimage = target.getAttribute('data-currentimage');
-     const cropimage = target.querySelector(selectors.actions.cropimage);
+     const hasimage = !!target.getAttribute('data-currentimage');
      const confirmactions = target.querySelector(selectors.regions.confirmactions);
      const editactions = target.querySelector(selectors.regions.editactions);
 
-     if (currentimage) {
-         cropimage.classList.remove(selectors.classes.hidden);
-         showDeleteOption(target, true);
-     } else {
-         cropimage.classList.add(selectors.classes.hidden);
-         showDeleteOption(target, false);
-     }
+     // Keep every tool in the toolbar so the layout does not jump around, but
+     // disable the ones that need an image when there is none.
+     [selectors.actions.cropimage, selectors.actions.rotateleft, selectors.actions.rotateright].forEach(selector => {
+         target.querySelector(selector).disabled = !hasimage;
+     });
+     showDeleteOption(target, hasimage);
 
      confirmactions.classList.add(selectors.classes.hidden);
      editactions.classList.remove(selectors.classes.hidden);
@@ -415,41 +439,138 @@
 
      // The <img> to edit, scoped to this wrapper (Cropper.js v2 web components).
      const image = target.querySelector(selectors.regions.imagehandler);
-     const cropper = new Cropper(image);
+     const cropper = new Cropper(image, {template: cropperTemplate});
 
      // Fit the image inside the square canvas without distorting it. The CSS
      // sizes the canvas to the form's "size" option; left on its own the
      // cropper image would either overflow or be stretched, so centre it with
      // a "contain" fit once the image element is ready. The crop selection
-     // (and its handles) stays hidden until the user clicks the crop button.
+     // stays hidden until crop mode is entered (see the change listener below).
+     const cropperCanvas = cropper.getCropperCanvas();
      const cropperImage = cropper.getCropperImage();
      const cropperSelection = cropper.getCropperSelection();
-     if (cropperImage) {
-         cropperImage.$ready(() => {
-             cropperImage.$center('contain');
-             if (cropperSelection) {
-                 cropperSelection.hidden = true;
-             }
-         });
-     }
+     const cropperShade = cropperCanvas.querySelector('cropper-shade');
+     cropperSelection.hidden = true;
+     cropperImage.$ready(() => {
+         cropperImage.$center('contain');
+     });
 
-     // Reveal the crop selection, sized to the canvas inset by a 10% margin on
-     // each side, so it starts large with some breathing room rather than a
-     // small central box.
-     const revealCropSelection = () => {
-         if (!cropperSelection) {
+     const editactions = target.querySelector(selectors.regions.editactions);
+     const cropactions = target.querySelector(selectors.regions.cropactions);
+     const cropapply = target.querySelector(selectors.actions.cropapply);
+     const cropcancel = target.querySelector(selectors.actions.cropcancel);
+     const aspectbuttons = target.querySelectorAll(selectors.actions.aspectratio);
+     let cropMode = false;
+
+     // The area of the canvas covered by the (possibly rotated) image, so the
+     // crop selection can be kept on the image instead of the empty canvas.
+     const getImageBounds = () => {
+         const canvasRect = cropperCanvas.getBoundingClientRect();
+         const imageRect = cropperImage.getBoundingClientRect();
+         const left = Math.max(imageRect.left - canvasRect.left, 0);
+         const top = Math.max(imageRect.top - canvasRect.top, 0);
+         const right = Math.min(imageRect.right - canvasRect.left, canvasRect.width);
+         const bottom = Math.min(imageRect.bottom - canvasRect.top, canvasRect.height);
+         return {x: left, y: top, width: right - left, height: bottom - top};
+     };
+
+     // Keep the selection inside the image and the shade (which dims the area
+     // outside the selection) in step with it. Outside crop mode block every
+     // change: the selection initialises itself on a later tick, which would
+     // otherwise make it visible again.
+     cropperSelection.addEventListener('change', e => {
+         if (!cropMode) {
+             e.preventDefault();
              return;
          }
-         const cropperCanvas = cropper.getCropperCanvas();
-         const {width, height} = cropperCanvas.getBoundingClientRect();
+         const {x, y, width, height} = e.detail;
+         const bounds = getImageBounds();
+         // Allow a pixel of slack for the selection's rounding.
+         if (x < bounds.x - 1 || y < bounds.y - 1
+             || x + width > bounds.x + bounds.width + 1
+             || y + height > bounds.y + bounds.height + 1) {
+             e.preventDefault();
+             return;
+         }
+         cropperShade.$change(x, y, width, height);
+     });
+
+     // Size the selection to the image inset by a 10% margin on each side, so
+     // it starts large with some breathing room, honouring the aspect ratio.
+     const fitCropSelection = () => {
+         const bounds = getImageBounds();
          const margin = 0.1;
+         let width = bounds.width * (1 - margin * 2);
+         let height = bounds.height * (1 - margin * 2);
+         const ratio = cropperSelection.aspectRatio;
+         if (ratio > 0) {
+             if (width / height > ratio) {
+                 width = height * ratio;
+             } else {
+                 height = width / ratio;
+             }
+         }
          cropperSelection.$change(
-             width * margin,
-             height * margin,
-             width * (1 - margin * 2),
-             height * (1 - margin * 2)
+             bounds.x + (bounds.width - width) / 2,
+             bounds.y + (bounds.height - height) / 2,
+             width,
+             height
          );
-         cropperSelection.hidden = false;
+     };
+
+     // Choose the aspect ratio of the crop selection; 0 means free.
+     const setAspectRatio = ratio => {
+         aspectbuttons.forEach(button => {
+             const selected = parseFloat(button.dataset.ratio) === ratio;
+             button.classList.toggle(selectors.classes.active, selected);
+             button.setAttribute('aria-pressed', selected ? 'true' : 'false');
+         });
+         cropperSelection.aspectRatio = ratio > 0 ? ratio : NaN;
+         if (cropMode) {
+             fitCropSelection();
+         }
+     };
+
+     // Crop mode swaps the main toolbar for the crop bar (aspect ratio, Cancel,
+     // Apply), shows the selection and dims the rest of the image.
+     const enterCropMode = () => {
+         cropMode = true;
+         target.classList.add(selectors.classes.cropping);
+         cropimage.classList.add(selectors.classes.active);
+         cropimage.setAttribute('aria-pressed', 'true');
+         editactions.classList.add(selectors.classes.hidden);
+         cropactions.classList.remove(selectors.classes.hidden);
+         savechanges.disabled = true;
+         setAspectRatio(0);
+         fitCropSelection();
+         cropapply.focus();
+     };
+
+     const exitCropMode = () => {
+         cropMode = false;
+         target.classList.remove(selectors.classes.cropping);
+         cropperSelection.$clear();
+         cropperShade.hidden = true;
+         cropimage.classList.remove(selectors.classes.active);
+         cropimage.setAttribute('aria-pressed', 'false');
+         cropactions.classList.add(selectors.classes.hidden);
+         editactions.classList.remove(selectors.classes.hidden);
+         savechanges.disabled = false;
+         cropimage.focus();
+     };
+
+     // Render the selection to a canvas and feed it back as the new source of
+     // the cropper image. The rendered pixels already include any rotation, so
+     // reset the image transform before it reloads and is re-fitted. Changes
+     // stay in the browser until the user clicks "Save changes".
+     const applyCrop = () => {
+         cropperSelection.$toCanvas().then(canvas => {
+             cropperImage.$resetTransform();
+             cropperImage.src = canvas.toDataURL();
+             exitCropMode();
+             showSaveChanges(target, true);
+             return canvas;
+         }).catch(Notification.exception);
      };
 
      // Write the current cropper state (after a crop or rotate) back into the
@@ -457,10 +578,6 @@
      // The draftitemid is already stored in the hidden form field, so flushing
      // the draft area in save_question_options picks up the new image.
      const persistImage = () => {
-         const cropperCanvas = cropper.getCropperCanvas();
-         if (!cropperCanvas) {
-             return Promise.resolve();
-         }
          const hiddenFormField = target.querySelector(selectors.regions.hiddenFormField);
          showSpinner(target, true);
          return cropperCanvas.$toCanvas().then(canvas => {
@@ -488,30 +605,57 @@
          }).catch(Notification.exception);
      };
 
-     // Crop button. First click reveals the crop selection and its handles so
-     // the user can position it. The next click applies the crop: render the
-     // current selection to a canvas, feed it back as the new source of the
-     // cropper image, reset and hide the selection again. Changes stay in the
-     // browser until the user clicks "Save changes".
      cropimage.addEventListener('click', e => {
          e.preventDefault();
-         const selection = cropper.getCropperSelection();
-         if (!selection) {
-             return;
-         }
-         if (selection.hidden) {
-             revealCropSelection();
-             return;
-         }
-         selection.$toCanvas().then(canvas => {
-             const cropperImage = cropper.getCropperImage();
-             cropperImage.src = canvas.toDataURL();
-             selection.$reset();
-             selection.hidden = true;
-             showSaveChanges(target, true);
-             return canvas;
-         }).catch(Notification.exception);
+         enterCropMode();
      });
+     cropapply.addEventListener('click', e => {
+         e.preventDefault();
+         applyCrop();
+     });
+     cropcancel.addEventListener('click', e => {
+         e.preventDefault();
+         exitCropMode();
+     });
+     aspectbuttons.forEach(button => {
+         button.addEventListener('click', e => {
+             e.preventDefault();
+             setAspectRatio(parseFloat(button.dataset.ratio));
+         });
+     });
+
+     // Make the canvas focusable so keyboard shortcuts work after the user has
+     // been dragging the selection, then: Enter applies and Esc cancels.
+     cropperCanvas.setAttribute('tabindex', '-1');
+     cropperCanvas.addEventListener('pointerdown', () => {
+         if (cropMode) {
+             cropperCanvas.focus();
+         }
+     });
+     target.addEventListener('keydown', e => {
+         if (!cropMode) {
+             return;
+         }
+         if (e.key === 'Escape') {
+             e.preventDefault();
+             exitCropMode();
+         } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+             // Buttons handle Enter themselves; anywhere else it applies.
+             e.preventDefault();
+             applyCrop();
+         }
+     });
+
+     // The upload control is a label styled as a button; let the keyboard open
+     // the file picker the same way a click does.
+     const uploadlabel = target.querySelector(selectors.regions.uploadinputlabel);
+     uploadlabel.addEventListener('keydown', e => {
+         if (e.key === 'Enter' || e.key === ' ') {
+             e.preventDefault();
+             uploadimage.click();
+         }
+     });
+
      // Rotate the cropper image 90 degrees anticlockwise.
      rotateleft.addEventListener('click', e => {
          e.preventDefault();

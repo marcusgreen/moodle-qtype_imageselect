@@ -199,3 +199,22 @@
  transform: translateZ(0);
 }
 
+
+/* Image editor toolbar and crop mode. */
+.imagehandler_wrapper .imagehandler-toolbar,
+.imagehandler_wrapper .imagehandler-cropbar {
+  max-width: 100%;
+}
+
+.imagehandler_wrapper .imagehandler-cropbar .btn .icon {
+  margin-right: 0.25rem;
+}
+
+.imagehandler_wrapper.cropping .imagebox {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+.imagehandler_wrapper .imagebox cropper-canvas:focus {
+  outline: none;
+}

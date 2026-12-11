@@ -61,45 +61,79 @@ data-region="imagehandler"
     {{#currentimage}}src='{{{currentimage}}}'{{/currentimage}}{{^currentimage}}{{#defaultimage}}src='{{{defaultimage}}}'{{/defaultimage}}{{/currentimage}} />
 </div>
 
-        <div data-region="imagecontrols" class="uploadimagecontrols p-2">
-            <div data-region="editactions" class="w-100">
-                <div class="d-flex" >
-                    <label data-region="uploadinputlabel" id="uploadbutton" tabindex="0" class="btn btn-sm btn-secondary icon-no-margin mb-0" for="imagehandler-coverfiles-{{uniqid}}">
-                        <i class="icon fa fa-upload" title="{{#str}}uploadimage, qtype_imageselect {{/str}}" aria-label="{{# str }}uploadimage, qtype_imageselect {{/ str }}"></i>
-                       <input data-action="uploadimage" tabindex="-1" id="imagehandler-coverfiles-{{uniqid}}" name="uploadimage" type="file"  class="sr-only " accept="image/jpeg,image/gif,image/png" />
+        <div data-region="imagecontrols" class="uploadimagecontrols py-2"{{#size}} style="max-width: {{size}}px;"{{/size}}>
+            <div data-region="editactions" class="imagehandler-toolbar d-flex align-items-center" role="toolbar"
+                 aria-label="{{#str}}imagetools, qtype_imageselect{{/str}}">
+                <div class="btn-group btn-group-sm me-2" role="group">
+                    <label data-region="uploadinputlabel" tabindex="0" role="button"
+                           class="btn btn-outline-secondary icon-no-margin mb-0"
+                           for="imagehandler-coverfiles-{{uniqid}}"
+                           aria-label="{{#str}}uploadimage, qtype_imageselect{{/str}}"
+                           data-bs-toggle="tooltip" data-bs-title="{{#str}}uploadimage, qtype_imageselect{{/str}}">
+                        <i class="icon fa fa-upload fa-fw" aria-hidden="true"></i>
+                        <input data-action="uploadimage" tabindex="-1" id="imagehandler-coverfiles-{{uniqid}}" name="uploadimage"
+                               type="file" class="visually-hidden" accept="image/jpeg,image/gif,image/png" />
                     </label>
-                    <button data-action="rotateleft" class="btn btn-sm btn-secondary ml-auto icon-no-margin">
-                        <i class="icon fa fa-rotate-left" title="{{#str}}rotateimageleft, qtype_imageselect {{/str}}" aria-label="{{# str }}rotateimageleft, qtype_imageselect {{/ str }}"></i>
+                </div>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" data-action="cropimage" class="btn btn-outline-secondary icon-no-margin"
+                            aria-pressed="false" aria-label="{{#str}}cropimage, qtype_imageselect{{/str}}"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}cropimage, qtype_imageselect{{/str}}">
+                        <i class="icon fa fa-crop-simple fa-fw" aria-hidden="true"></i>
                     </button>
-                    <button data-action="rotateright" class="btn btn-sm btn-secondary ml-auto icon-no-margin">
-                        <i class="icon fa fa-rotate-right" title="{{#str}}rotateimageright, qtype_imageselect {{/str}}" aria-label="{{# str }}rotateimageright, qtype_imageselect {{/ str }}"></i>
+                    <button type="button" data-action="rotateleft" class="btn btn-outline-secondary icon-no-margin"
+                            aria-label="{{#str}}rotateimageleft, qtype_imageselect{{/str}}"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}rotateimageleft, qtype_imageselect{{/str}}">
+                        <i class="icon fa fa-rotate-left fa-fw" aria-hidden="true"></i>
                     </button>
-                    <button data-action="cropimage" class="btn btn-sm btn-secondary ml-auto icon-no-margin">
-                        <i class="icon fa fa-crop fa-fw " title="{{#str}}cropimage, qtype_imageselect {{/str}}" aria-label="{{# str }}crop, qtype_imageselect {{/ str }}"></i>
+                    <button type="button" data-action="rotateright" class="btn btn-outline-secondary icon-no-margin"
+                            aria-label="{{#str}}rotateimageright, qtype_imageselect{{/str}}"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}rotateimageright, qtype_imageselect{{/str}}">
+                        <i class="icon fa fa-rotate-right fa-fw" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <button type="button" data-action="deleteimage" class="btn btn-sm btn-outline-danger icon-no-margin ms-auto"
+                        aria-label="{{#str}}deleteimage, qtype_imageselect{{/str}}"
+                        data-bs-toggle="tooltip" data-bs-title="{{#str}}deleteimage, qtype_imageselect{{/str}}">
+                    <i class="icon fa fa-trash-can fa-fw" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div data-region="cropactions" class="imagehandler-cropbar d-none" role="toolbar"
+                 aria-label="{{#str}}cropoptions, qtype_imageselect{{/str}}">
+                <div class="btn-group btn-group-sm mb-2" role="group" aria-label="{{#str}}aspectratio, qtype_imageselect{{/str}}">
+                    <button type="button" class="btn btn-outline-secondary active" data-action="aspectratio" data-ratio="0"
+                            aria-pressed="true">{{#str}}aspectratiofree, qtype_imageselect{{/str}}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="aspectratio" data-ratio="1"
+                            aria-pressed="false">1:1</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="aspectratio" data-ratio="1.3333"
+                            aria-pressed="false">4:3</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="aspectratio" data-ratio="1.7778"
+                            aria-pressed="false">16:9</button>
+                </div>
+                <div class="d-flex justify-content-end">
+                    <button type="button" class="btn btn-sm btn-outline-secondary me-1" data-action="cropcancel"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}cropcancelhint, qtype_imageselect{{/str}}">
+                        <i class="icon fa fa-xmark" aria-hidden="true"></i>{{#str}}cancel, moodle{{/str}}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-primary" data-action="cropapply"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}cropapplyhint, qtype_imageselect{{/str}}">
+                        <i class="icon fa fa-check" aria-hidden="true"></i>{{#str}}apply, moodle{{/str}}
                     </button>
                 </div>
             </div>
 
             <div data-region="confirmactions" class="w-100 saving d-none">
                 <div class="d-flex justify-content-center">
-                    <button class="btn btn-sm btn-success mr-1" data-action="confirm">{{#str}}save, admin{{/str}}</button>
-                    <button class="btn btn-sm btn-danger" data-action="cancel">{{#str}}revert, moodle{{/str}}</button>
-                </div>
-            </div>
-            <div data-region="rotateactions" class="w-100 saving d-none">
-                <div class="d-flex justify-content-center">
-                    <button class="btn btn-sm btn-success mr-1" data-action="rotateconfirm">{{#str}}save, admin{{/str}}</button>
-                    <button class="btn btn-sm btn-danger" data-action="cancel">{{#str}}revert, moodle{{/str}}</button>
+                    <button type="button" class="btn btn-sm btn-primary me-1" data-action="confirm">{{#str}}save, admin{{/str}}</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="cancel">{{#str}}revert, moodle{{/str}}</button>
                 </div>
             </div>
         </div>
     </div>
     <div class="d-flex" style="max-width: {{size}}px;">
-        <button data-action="savechanges" class="btn btn-sm btn-primary mr-1 d-none">
+        <button type="button" data-action="savechanges" class="btn btn-sm btn-primary me-1 d-none">
             {{#str}}savechanges, qtype_imageselect{{/str}}
-        </button>
-        <button data-action="deleteimage" class="btn btn-sm btn-success mr-1 d-none">
-            {{#str}}deleteimage, qtype_imageselect{{/str}}
         </button>
 
         <div data-region="spinner" class="ml-auto d-none">

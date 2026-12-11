@@ -50,6 +50,12 @@ $string['cropimage'] = 'Crop image';
 $string['rotateimageright'] = 'Rotate right';
 $string['rotateimageleft'] = 'Rotate left';
 $string['savechanges'] = 'Save changes';
+$string['imagetools'] = 'Image tools';
+$string['cropoptions'] = 'Crop options';
+$string['aspectratio'] = 'Aspect ratio';
+$string['aspectratiofree'] = 'Free';
+$string['cropapplyhint'] = 'Apply crop (Enter)';
+$string['cropcancelhint'] = 'Cancel crop (Esc)';
 $string['confirm'] = 'Confirm';
 
 $string['confirm'] = 'Confirm';
