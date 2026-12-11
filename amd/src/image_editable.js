@@ -23,6 +23,7 @@
  import {get_string as getString} from 'core/str';
  import Templates from 'core/templates';
  import Notification from 'core/notification';
+ import Tooltip from 'theme_boost/bootstrap/tooltip';
 
  const selectors = {
      actions: {
@@ -31,12 +32,18 @@
          cropimage: '[data-action="cropimage"]',
          rotateleft: '[data-action="rotateleft"]',
          rotateright: '[data-action="rotateright"]',
+         fliphorizontal: '[data-action="fliphorizontal"]',
+         flipvertical: '[data-action="flipvertical"]',
          uploadimage: '[data-action="uploadimage"]',
          deleteimage: '[data-action="deleteimage"]',
          savechanges: '[data-action="savechanges"]',
+         discardchanges: '[data-action="discardchanges"]',
          cropapply: '[data-action="cropapply"]',
          cropcancel: '[data-action="cropcancel"]',
-         aspectratio: '[data-action="aspectratio"]'
+         aspectratio: '[data-action="aspectratio"]',
+         undo: '[data-action="undo"]',
+         redo: '[data-action="redo"]',
+         resetimage: '[data-action="resetimage"]'
      },
      regions: {
          imagehandler: '[data-region="imagehandler"]',
@@ -48,6 +55,11 @@
          confirmactions: '[data-region="confirmactions"]',
          cropactions: '[data-region="cropactions"]',
          uploadinputlabel: '[data-region="uploadinputlabel"]',
+         uploadtext: '[data-region="uploadtext"]',
+         edittools: '[data-region="edittools"]',
+         unsavedbadge: '[data-region="unsavedbadge"]',
+         dropzone: '[data-region="dropzone"]',
+         imagebox: '.imagebox',
          spinner: '[data-region="spinner"]',
          hiddenFormField: '[data-region="hiddenformfield"]'
      },
@@ -58,9 +70,22 @@
          disabled: 'disabled',
          enabled: 'js-enabled',
          active: 'active',
-         cropping: 'cropping'
+         cropping: 'cropping',
+         dragover: 'dragover'
      }
  };
+
+ /**
+  * Fired on the wrapper when the shown image is replaced (upload preview,
+  * revert or delete). The editor handles it so it can reset the image
+  * transform and start a new edit history.
+  */
+ const imageChangedEvent = 'qtype_imageselect:imagechanged';
+
+ /**
+  * Number of edits that can be undone.
+  */
+ const maxHistory = 10;
 
  /**
   * Cropper.js v2 template. Unlike the library default, the selection starts
@@ -136,21 +161,23 @@
  };
 
  /**
-  * Show the save changes button. Only shown once the loaded image has been
-  * edited (cropped or rotated), and hidden again after the edit is saved.
+  * Show the unsaved state: the "Unsaved edits" badge on the image and the
+  * Save changes / Discard buttons. Shown while the image differs from the
+  * last saved version.
   * @param  {HTMLElement} target DOM node of the editable image
   * @param  {Bool} show
   */
-  const showSaveChanges = (target, show) => {
-    const savechanges = target.querySelector(selectors.actions.savechanges);
-    if (!savechanges) {
-        return;
-    }
-    if (show) {
-        savechanges.classList.remove(selectors.classes.hidden);
-    } else {
-        savechanges.classList.add(selectors.classes.hidden);
-    }
+ const showSaveChanges = (target, show) => {
+     [
+         selectors.actions.savechanges,
+         selectors.actions.discardchanges,
+         selectors.regions.unsavedbadge
+     ].forEach(selector => {
+         const element = target.querySelector(selector);
+         if (element) {
+             element.classList.toggle(selectors.classes.hidden, !show);
+         }
+     });
  };
 
 /**
@@ -169,6 +196,58 @@
   };
 
  /**
+  * Show or hide the drop zone that covers an empty slot.
+  * @param  {HTMLElement} target DOM node of the editable image
+  * @param  {Bool} show
+  */
+ const showDropZone = (target, show) => {
+     const dropzone = target.querySelector(selectors.regions.dropzone);
+     if (dropzone) {
+         dropzone.classList.toggle(selectors.classes.hidden, !show);
+     }
+ };
+
+ /**
+  * Style the upload button for the slot. An empty slot has nothing to edit,
+  * so it shows only a labelled primary "Upload image" button; once there is
+  * an image the button becomes an icon-only "Replace image" tool and the edit
+  * tools are shown.
+  * @param  {HTMLElement} target DOM node of the editable image
+  * @param  {Bool} hasimage
+  */
+ const showUploadState = (target, hasimage) => {
+     const label = target.querySelector(selectors.regions.uploadinputlabel);
+     const text = hasimage ? label.dataset.replacelabel : label.dataset.uploadlabel;
+     label.classList.toggle('btn-primary', !hasimage);
+     label.classList.toggle('btn-outline-secondary', hasimage);
+     label.classList.toggle('icon-no-margin', hasimage);
+     target.querySelector(selectors.regions.uploadtext).classList.toggle(selectors.classes.hidden, hasimage);
+     target.querySelectorAll(selectors.regions.edittools).forEach(tool => {
+         tool.classList.toggle(selectors.classes.hidden, !hasimage);
+     });
+     showDropZone(target, !hasimage);
+
+     // The visible text labels the empty-slot button; the icon-only one
+     // needs an aria-label and tooltip instead.
+     if (hasimage) {
+         label.setAttribute('aria-label', text);
+     } else {
+         label.removeAttribute('aria-label');
+     }
+     label.setAttribute('data-bs-title', text);
+     const tooltip = Tooltip.getInstance(label);
+     if (tooltip) {
+         tooltip.setContent({'.tooltip-inner': text});
+         if (hasimage) {
+             tooltip.enable();
+         } else {
+             tooltip.hide();
+             tooltip.disable();
+         }
+     }
+ };
+
+ /**
   * Show the edit actions upload image and crop image, this hides
   * the confirm actions.
   * @param  {HTMLElement} target DOM node of the editable image
@@ -180,10 +259,17 @@
 
      // Keep every tool in the toolbar so the layout does not jump around, but
      // disable the ones that need an image when there is none.
-     [selectors.actions.cropimage, selectors.actions.rotateleft, selectors.actions.rotateright].forEach(selector => {
+     [
+         selectors.actions.cropimage,
+         selectors.actions.rotateleft,
+         selectors.actions.rotateright,
+         selectors.actions.fliphorizontal,
+         selectors.actions.flipvertical
+     ].forEach(selector => {
          target.querySelector(selector).disabled = !hasimage;
      });
      showDeleteOption(target, hasimage);
+     showUploadState(target, hasimage);
 
      confirmactions.classList.add(selectors.classes.hidden);
      editactions.classList.remove(selectors.classes.hidden);
@@ -226,6 +312,11 @@
   * @param {String} imageUrl the new image url or data url.
   */
  const setEditableImage = (target, imageUrl) => {
+     const event = new CustomEvent(imageChangedEvent, {detail: {url: imageUrl}, cancelable: true});
+     if (!target.dispatchEvent(event)) {
+         // The editor swapped the image itself.
+         return;
+     }
      const cropperImage = target.querySelector(selectors.regions.cropperimage);
      if (cropperImage) {
          cropperImage.src = imageUrl;
@@ -285,20 +376,18 @@
  };
 
  /**
-  * Upload a new image.
+  * Upload a new image, picked with the file input or dropped on the image.
   * @param {HTMLElement} target DOM node of the editable image wrapper.
   * @param {Int} siteMaxBytes the maximum size for these images.
-  * @param {Event} event the event listener event.
+  * @param {File} file the chosen image file.
   */
- const imageUploader = (target, siteMaxBytes, event) => {
+ const imageUploader = (target, siteMaxBytes, file) => {
      const imageHandler = target.querySelector(selectors.regions.imagehandler);
 
      const hiddenFormField = target.querySelector(selectors.regions.hiddenFormField);
 
-     let file = event.target.files[0];
-
      // Only process image files.
-     if (!file.type.match('image.*')) {
+     if (!file || !file.type.match('image.*')) {
          return;
      }
 
@@ -334,6 +423,7 @@
              }
          });
          setEditableImage(target, filedata);
+         showDropZone(target, false);
 
          let ajaxParams = {
              imagefilename: file.name,
@@ -432,9 +522,13 @@
      const cropimage = target.querySelector(selectors.actions.cropimage);
      const rotateleft = target.querySelector(selectors.actions.rotateleft);
      const rotateright = target.querySelector(selectors.actions.rotateright);
+     const fliphorizontal = target.querySelector(selectors.actions.fliphorizontal);
+     const flipvertical = target.querySelector(selectors.actions.flipvertical);
      const uploadimage = target.querySelector(selectors.actions.uploadimage);
      const deleteimage = target.querySelector(selectors.actions.deleteimage);
      const savechanges = target.querySelector(selectors.actions.savechanges);
+     const discardchanges = target.querySelector(selectors.actions.discardchanges);
+     const uploadlabel = target.querySelector(selectors.regions.uploadinputlabel);
      const imagecontrols = target.querySelector(selectors.regions.imagecontrols);
 
      // The <img> to edit, scoped to this wrapper (Cropper.js v2 web components).
@@ -451,8 +545,143 @@
      const cropperSelection = cropper.getCropperSelection();
      const cropperShade = cropperCanvas.querySelector('cropper-shade');
      cropperSelection.hidden = true;
-     cropperImage.$ready(() => {
-         cropperImage.$center('contain');
+
+     const undo = target.querySelector(selectors.actions.undo);
+     const redo = target.querySelector(selectors.actions.redo);
+     const resetimage = target.querySelector(selectors.actions.resetimage);
+
+     // Edit history. Each state is the image source plus its transform matrix,
+     // so a rotation only stores a matrix and a crop stores the cropped data
+     // URL. The original state is kept apart from the (capped) history so
+     // Reset always works, and the saved state is what was last written to the
+     // draft area, which is how unsaved edits are detected.
+     let original = null;
+     let saved = null;
+     let history = [];
+     let position = -1;
+     let restoring = false;
+
+     const captureState = () => ({src: cropperImage.src, matrix: cropperImage.$getTransform()});
+     const sameState = (a, b) => !!a && !!b && a.src === b.src
+         && a.matrix.every((value, i) => Math.abs(value - b.matrix[i]) < 1e-6);
+     const currentState = () => history[position] || null;
+     const isDirty = () => !!currentState() && !sameState(currentState(), saved);
+
+     // A focused button that becomes disabled drops focus to the page, which
+     // would end keyboard shortcuts; keep focus in the editor on the canvas.
+     const setDisabled = (button, disabled) => {
+         if (disabled && button === document.activeElement) {
+             cropperCanvas.focus();
+         }
+         button.disabled = disabled;
+     };
+
+     const updateHistoryActions = () => {
+         setDisabled(undo, restoring || position <= 0);
+         setDisabled(redo, restoring || position >= history.length - 1);
+         setDisabled(resetimage, restoring || !currentState() || sameState(currentState(), original));
+         showSaveChanges(target, isDirty());
+     };
+
+     // Start a new history from the image now shown, or an empty one if no
+     // image could be loaded.
+     const resetHistory = loaded => {
+         const state = loaded ? captureState() : null;
+         original = state;
+         saved = state;
+         history = state ? [state] : [];
+         position = history.length - 1;
+         updateHistoryActions();
+     };
+
+     // Record the current image as a new state, dropping any redo states.
+     const pushState = () => {
+         history = history.slice(0, position + 1);
+         history.push(captureState());
+         if (history.length > maxHistory + 1) {
+             history.shift();
+         }
+         position = history.length - 1;
+         updateHistoryActions();
+     };
+
+     // Swap the image source and wait until it has loaded and been fitted to
+     // the canvas. The transform is reset first, otherwise the fit is applied
+     // on top of the previous image's rotation.
+     const loadImageSource = src => new Promise((resolve, reject) => {
+         if (cropperImage.src === src) {
+             resolve();
+             return;
+         }
+         const img = cropperImage.$image;
+         const onLoad = () => {
+             img.removeEventListener('error', onError);
+             // Let the cropper fit the new image before resolving.
+             setTimeout(resolve);
+         };
+         const onError = () => {
+             img.removeEventListener('load', onLoad);
+             reject(new Error('Failed to load the image source'));
+         };
+         img.addEventListener('load', onLoad, {once: true});
+         img.addEventListener('error', onError, {once: true});
+         cropperImage.$resetTransform();
+         cropperImage.src = src;
+     });
+
+     const restoreState = state => {
+         restoring = true;
+         updateHistoryActions();
+         return loadImageSource(state.src).then(() => {
+             cropperImage.$setTransform(state.matrix);
+             return state;
+         }).catch(Notification.exception).finally(() => {
+             restoring = false;
+             updateHistoryActions();
+         });
+     };
+
+     // Start the history once the cropper has loaded the image and fitted it
+     // to the canvas (it does a "contain" fit on load and then sets $isReady).
+     // $ready() alone can resolve before that fit, recording an unfitted
+     // state that Undo and Reset would later return to.
+     const whenFitted = () => new Promise((resolve, reject) => {
+         if (cropperImage.$isReady) {
+             resolve();
+             return;
+         }
+         const img = cropperImage.$image;
+         if (!cropperImage.src) {
+             reject(new Error('No image'));
+             return;
+         }
+         const onLoad = () => {
+             img.removeEventListener('error', onError);
+             // The cropper's own load handler, added first, has fitted it by now.
+             setTimeout(resolve);
+         };
+         const onError = () => {
+             img.removeEventListener('load', onLoad);
+             reject(new Error('Failed to load the image source'));
+         };
+         img.addEventListener('load', onLoad, {once: true});
+         img.addEventListener('error', onError, {once: true});
+     });
+     whenFitted().then(() => resetHistory(true)).catch(() => resetHistory(false));
+
+     // The upload and delete flows replace the image through this event.
+     target.addEventListener(imageChangedEvent, e => {
+         e.preventDefault();
+         const url = e.detail.url;
+         if (!url) {
+             cropperImage.$resetTransform();
+             cropperImage.src = '';
+             resetHistory(false);
+             return;
+         }
+         loadImageSource(url)
+             .then(() => resetHistory(true))
+             .catch(() => resetHistory(false));
      });
 
      const editactions = target.querySelector(selectors.regions.editactions);
@@ -476,11 +705,12 @@
 
      // Keep the selection inside the image and the shade (which dims the area
      // outside the selection) in step with it. Outside crop mode block every
-     // change: the selection initialises itself on a later tick, which would
-     // otherwise make it visible again.
+     // change: the selection initialises itself on a later tick, and $change
+     // un-hides it before emitting this event, so hide it again too.
      cropperSelection.addEventListener('change', e => {
          if (!cropMode) {
              e.preventDefault();
+             cropperSelection.hidden = true;
              return;
          }
          const {x, y, width, height} = e.detail;
@@ -541,6 +771,7 @@
          editactions.classList.add(selectors.classes.hidden);
          cropactions.classList.remove(selectors.classes.hidden);
          savechanges.disabled = true;
+         discardchanges.disabled = true;
          setAspectRatio(0);
          fitCropSelection();
          cropapply.focus();
@@ -556,6 +787,7 @@
          cropactions.classList.add(selectors.classes.hidden);
          editactions.classList.remove(selectors.classes.hidden);
          savechanges.disabled = false;
+         discardchanges.disabled = false;
          cropimage.focus();
      };
 
@@ -565,21 +797,39 @@
      // stay in the browser until the user clicks "Save changes".
      const applyCrop = () => {
          cropperSelection.$toCanvas().then(canvas => {
-             cropperImage.$resetTransform();
-             cropperImage.src = canvas.toDataURL();
              exitCropMode();
-             showSaveChanges(target, true);
-             return canvas;
-         }).catch(Notification.exception);
+             return loadImageSource(canvas.toDataURL());
+         }).then(pushState).catch(Notification.exception);
      };
 
      // Write the current cropper state (after a crop or rotate) back into the
      // draft file area so the edit is saved when the question form is submitted.
      // The draftitemid is already stored in the hidden form field, so flushing
      // the draft area in save_question_options picks up the new image.
+     // While saving, lock the toolbar and the save buttons so the image cannot
+     // change under the request, and show the spinner.
+     const setSaving = saving => {
+         showSpinner(target, saving);
+         editactions.querySelectorAll('button').forEach(button => {
+             button.disabled = saving;
+         });
+         uploadlabel.classList.toggle(selectors.classes.disabled, saving);
+         uploadlabel.setAttribute('aria-disabled', saving ? 'true' : 'false');
+         savechanges.disabled = saving;
+         discardchanges.disabled = saving;
+         if (!saving) {
+             const hasimage = !!target.getAttribute('data-currentimage');
+             [cropimage, rotateleft, rotateright, fliphorizontal, flipvertical].forEach(button => {
+                 button.disabled = !hasimage;
+             });
+             showDeleteOption(target, hasimage);
+             updateHistoryActions();
+         }
+     };
+
      const persistImage = () => {
          const hiddenFormField = target.querySelector(selectors.regions.hiddenFormField);
-         showSpinner(target, true);
+         setSaving(true);
          return cropperCanvas.$toCanvas().then(canvas => {
              const dataurl = canvas.toDataURL('image/png');
              const ajaxParams = {
@@ -598,11 +848,10 @@
                  if (hiddenFormField) {
                      hiddenFormField.value = ajaxParams.draftitemid;
                  }
-                 showSpinner(target, false);
-                 showSaveChanges(target, false);
+                 saved = currentState();
                  return result;
              });
-         }).catch(Notification.exception);
+         }).catch(Notification.exception).finally(() => setSaving(false));
      };
 
      cropimage.addEventListener('click', e => {
@@ -624,32 +873,64 @@
          });
      });
 
-     // Make the canvas focusable so keyboard shortcuts work after the user has
-     // been dragging the selection, then: Enter applies and Esc cancels.
+     // Make the canvas focusable (by click, not in the tab order) so keyboard
+     // shortcuts work after the user has clicked on the image.
      cropperCanvas.setAttribute('tabindex', '-1');
      cropperCanvas.addEventListener('pointerdown', () => {
-         if (cropMode) {
-             cropperCanvas.focus();
-         }
+         cropperCanvas.focus();
      });
+
+     // Keyboard shortcuts. They are only heard while focus is inside this
+     // editor, so they never clash with TinyMCE or other fields on the form.
+     // Each one presses its toolbar button, so a hidden or disabled tool does
+     // nothing.
+     const shortcutbuttons = {
+         '[': rotateleft,
+         ']': rotateright,
+         'c': cropimage,
+         'h': fliphorizontal,
+         'v': flipvertical
+     };
      target.addEventListener('keydown', e => {
-         if (!cropMode) {
+         if (cropMode) {
+             // In crop mode Enter applies and Esc cancels.
+             if (e.key === 'Escape') {
+                 e.preventDefault();
+                 exitCropMode();
+             } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+                 // Buttons handle Enter themselves; anywhere else it applies.
+                 e.preventDefault();
+                 applyCrop();
+             }
              return;
          }
-         if (e.key === 'Escape') {
-             e.preventDefault();
-             exitCropMode();
-         } else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
-             // Buttons handle Enter themselves; anywhere else it applies.
-             e.preventDefault();
-             applyCrop();
+         if (e.altKey || e.target.matches('input, textarea, select, [contenteditable]')) {
+             return;
          }
+         const key = e.key.toLowerCase();
+         let button = null;
+         if (e.ctrlKey || e.metaKey) {
+             if (key === 'z') {
+                 button = e.shiftKey ? redo : undo;
+             } else if (key === 'y') {
+                 button = redo;
+             }
+         } else if (!e.shiftKey || key === '[' || key === ']') {
+             button = shortcutbuttons[key] || null;
+         }
+         if (!button || button.disabled || button.offsetParent === null) {
+             return;
+         }
+         e.preventDefault();
+         button.click();
      });
 
      // The upload control is a label styled as a button; let the keyboard open
      // the file picker the same way a click does.
-     const uploadlabel = target.querySelector(selectors.regions.uploadinputlabel);
      uploadlabel.addEventListener('keydown', e => {
+         if (uploadlabel.classList.contains(selectors.classes.disabled)) {
+             return;
+         }
          if (e.key === 'Enter' || e.key === ' ') {
              e.preventDefault();
              uploadimage.click();
@@ -659,30 +940,72 @@
      // Rotate the cropper image 90 degrees anticlockwise.
      rotateleft.addEventListener('click', e => {
          e.preventDefault();
-         cropper.getCropperImage().$rotate('-90deg');
-         showSaveChanges(target, true);
+         cropperImage.$rotate('-90deg');
+         pushState();
      });
      // Rotate the cropper image 90 degrees clockwise.
      rotateright.addEventListener('click', e => {
          e.preventDefault();
-         cropper.getCropperImage().$rotate('90deg');
-         showSaveChanges(target, true);
+         cropperImage.$rotate('90deg');
+         pushState();
+     });
+     // Flip in screen space: mirror the x (or y) row of the transform so the
+     // flip follows the canvas axes even after a rotation. Cropper's own
+     // $scale() would flip along the image's rotated axes instead.
+     const flipImage = horizontal => {
+         const [a, b, c, d, x, y] = cropperImage.$getTransform();
+         cropperImage.$setTransform(horizontal ? [-a, b, -c, d, x, y] : [a, -b, c, -d, x, y]);
+         pushState();
+     };
+     fliphorizontal.addEventListener('click', e => {
+         e.preventDefault();
+         flipImage(true);
+     });
+     flipvertical.addEventListener('click', e => {
+         e.preventDefault();
+         flipImage(false);
+     });
+     undo.addEventListener('click', e => {
+         e.preventDefault();
+         if (position > 0) {
+             position--;
+             restoreState(history[position]);
+         }
+     });
+     redo.addEventListener('click', e => {
+         e.preventDefault();
+         if (position < history.length - 1) {
+             position++;
+             restoreState(history[position]);
+         }
+     });
+     // Go back to the image as it was loaded. This is itself an edit, so it
+     // can be undone.
+     resetimage.addEventListener('click', e => {
+         e.preventDefault();
+         restoreState(original).then(pushState).catch(Notification.exception);
      });
      // Write the cropped/rotated image back into the draft file area.
      savechanges.addEventListener('click', e => {
          e.preventDefault();
          persistImage();
      });
+     // Go back to the last saved image. Like Reset this is an edit, so it can
+     // be undone.
+     discardchanges.addEventListener('click', e => {
+         e.preventDefault();
+         restoreState(saved).then(pushState).catch(Notification.exception);
+     });
 
      // When the whole question form is saved (e.g. "Save changes" or "Save and
      // continue editing") flush any pending crop/rotate edits to the draft area
-     // first, otherwise the in-browser edit would be lost. The visible
-     // "Save changes" button is the dirty flag: if it is hidden there is nothing
-     // to persist and the submit proceeds normally.
+     // first, otherwise the in-browser edit would be lost. If the shown image
+     // matches the saved one there is nothing to persist and the submit
+     // proceeds normally.
      const form = target.closest('form');
      if (form) {
          form.addEventListener('submit', e => {
-             if (savechanges.classList.contains(selectors.classes.hidden)) {
+             if (!isDirty()) {
                  return;
              }
              e.preventDefault();
@@ -690,8 +1013,12 @@
              // name/value (Moodle needs it to know which action was chosen).
              const submitter = e.submitter;
              persistImage().then(() => {
-                 // persistImage hides the "Save changes" button on success, so
-                 // the resubmit now passes straight through.
+                 // persistImage marks the image as saved on success, so the
+                 // resubmit now passes straight through. If saving failed, stay
+                 // on the page rather than submitting again in a loop.
+                 if (isDirty()) {
+                     return;
+                 }
                  if (submitter) {
                      submitter.click();
                  } else if (form.requestSubmit) {
@@ -706,8 +1033,40 @@
 
      // Process the uploaded file
      uploadimage.addEventListener('change', e => {
-         imageUploader(target, siteMaxBytes, e);
+         imageUploader(target, siteMaxBytes, e.target.files[0]);
+         // Clear the input so choosing the same file again still fires change.
+         uploadimage.value = '';
          e.preventDefault();
+     });
+
+     // Drag and drop an image file onto the image box, to fill an empty slot
+     // or replace the image. Ignored while cropping, saving or confirming.
+     const imagebox = target.querySelector(selectors.regions.imagebox);
+     const canDrop = e => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')
+         && !editactions.classList.contains(selectors.classes.hidden)
+         && !uploadlabel.classList.contains(selectors.classes.disabled);
+     ['dragenter', 'dragover'].forEach(type => {
+         imagebox.addEventListener(type, e => {
+             if (!canDrop(e)) {
+                 return;
+             }
+             e.preventDefault();
+             e.dataTransfer.dropEffect = 'copy';
+             target.classList.add(selectors.classes.dragover);
+         });
+     });
+     imagebox.addEventListener('dragleave', e => {
+         if (!imagebox.contains(e.relatedTarget)) {
+             target.classList.remove(selectors.classes.dragover);
+         }
+     });
+     imagebox.addEventListener('drop', e => {
+         target.classList.remove(selectors.classes.dragover);
+         if (!canDrop(e)) {
+             return;
+         }
+         e.preventDefault();
+         imageUploader(target, siteMaxBytes, e.dataTransfer.files[0]);
      });
 
      // Delete the shown image.

@@ -36,6 +36,11 @@ class qtype_imageselect_edit_form extends question_edit_form {
     const ADD_NUM_ITEMS = 1;
 
     /**
+     * The most image slots that can be added in one go.
+     */
+    const MAX_ADD_ITEMS = 10;
+
+    /**
      * The default starting number of drop zones.
      */
     const START_NUM_ITEMS = 2;
@@ -204,8 +209,33 @@ class qtype_imageselect_edit_form extends question_edit_form {
     protected function definition_selectable_images($mform, $itemrepeatsatstart) {
         $this->repeat_elements($this->selectable_image($mform), $itemrepeatsatstart,
                 $this->selectable_image_repeated_options(),
-                'noitems', 'additems', self::ADD_NUM_ITEMS,
+                'noitems', 'additems', $this->get_add_count(),
                 get_string('addmoreimages', 'qtype_imageselect'), true);
+
+        // Like "Generate sample responses" in qtype_aitext: replace the plain
+        // add button with the button plus a box for how many images to add.
+        $mform->removeElement('additems');
+        $addgroup = [
+            $mform->createElement('submit', 'additems', get_string('addmoreimages', 'qtype_imageselect')),
+            $mform->createElement('select', 'additemsno', '',
+                array_combine(range(1, self::MAX_ADD_ITEMS), range(1, self::MAX_ADD_ITEMS)), [
+                    'title' => get_string('numimagestoadd', 'qtype_imageselect'),
+                    'aria-label' => get_string('numimagestoadd', 'qtype_imageselect'),
+                ]),
+        ];
+        $mform->addGroup($addgroup, 'additemsgroup', '', ' ', false);
+        $mform->setType('additemsno', PARAM_INT);
+        $mform->setDefault('additemsno', self::ADD_NUM_ITEMS);
+    }
+
+    /**
+     * How many image slots the add button adds, as entered next to it.
+     *
+     * @return int between 1 and MAX_ADD_ITEMS.
+     */
+    protected function get_add_count(): int {
+        $count = optional_param('additemsno', self::ADD_NUM_ITEMS, PARAM_INT);
+        return max(1, min(self::MAX_ADD_ITEMS, $count));
     }
 
     protected function selectable_image_repeated_options() {
@@ -269,7 +299,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
         $imagerepeats = optional_param('noitems', $itemrepeatsatstart, PARAM_INT);
         $addfields = optional_param('additems', false, PARAM_BOOL);
         if ($addfields) {
-            $imagerepeats += self::ADD_NUM_ITEMS;
+            $imagerepeats += $this->get_add_count();
         }
 
         return [$itemrepeatsatstart, $imagerepeats];

@@ -15,7 +15,7 @@
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
 {{!
-    @template core/image_editable
+    @template qtype_imageselect/image_editable
 
     Displays an editable image with resize, crop, delete and upload controls.
 
@@ -59,40 +59,79 @@
 <img {{#formelements}}id="singleimage_{{ id }}"{{/formelements}} class="imagehandler {{#rounded}}round{{/rounded}} {{classes}} "
 data-region="imagehandler"
     {{#currentimage}}src='{{{currentimage}}}'{{/currentimage}}{{^currentimage}}{{#defaultimage}}src='{{{defaultimage}}}'{{/defaultimage}}{{/currentimage}} />
+{{! Covers an empty slot; a label for the file input, so a click opens the file picker. }}
+<label data-region="dropzone" class="imagehandler-dropzone d-none" for="imagehandler-coverfiles-{{uniqid}}">
+    <i class="icon fa fa-cloud-arrow-up fa-2x" aria-hidden="true"></i>
+    <span>{{#str}}dropimage, qtype_imageselect{{/str}}</span>
+</label>
+<span data-region="unsavedbadge" class="imagehandler-unsaved badge bg-warning text-dark d-none">
+    <i class="icon fa fa-circle fa-xs" aria-hidden="true"></i>{{#str}}unsavededits, qtype_imageselect{{/str}}
+</span>
 </div>
 
         <div data-region="imagecontrols" class="uploadimagecontrols py-2"{{#size}} style="max-width: {{size}}px;"{{/size}}>
             <div data-region="editactions" class="imagehandler-toolbar d-flex align-items-center" role="toolbar"
                  aria-label="{{#str}}imagetools, qtype_imageselect{{/str}}">
-                <div class="btn-group btn-group-sm me-2" role="group">
+                <div class="btn-group btn-group-sm" role="group">
+                    {{! Labelled "Upload image" on an empty slot, icon-only "Replace image" once there is an image. }}
                     <label data-region="uploadinputlabel" tabindex="0" role="button"
                            class="btn btn-outline-secondary icon-no-margin mb-0"
                            for="imagehandler-coverfiles-{{uniqid}}"
-                           aria-label="{{#str}}uploadimage, qtype_imageselect{{/str}}"
-                           data-bs-toggle="tooltip" data-bs-title="{{#str}}uploadimage, qtype_imageselect{{/str}}">
+                           data-uploadlabel="{{#str}}uploadimage, qtype_imageselect{{/str}}"
+                           data-replacelabel="{{#str}}replaceimage, qtype_imageselect{{/str}}"
+                           aria-label="{{#str}}replaceimage, qtype_imageselect{{/str}}"
+                           data-bs-toggle="tooltip" data-bs-title="{{#str}}replaceimage, qtype_imageselect{{/str}}">
                         <i class="icon fa fa-upload fa-fw" aria-hidden="true"></i>
+                        <span data-region="uploadtext" class="ms-1 d-none">{{#str}}uploadimage, qtype_imageselect{{/str}}</span>
                         <input data-action="uploadimage" tabindex="-1" id="imagehandler-coverfiles-{{uniqid}}" name="uploadimage"
                                type="file" class="visually-hidden" accept="image/jpeg,image/gif,image/png" />
                     </label>
                 </div>
-                <div class="btn-group btn-group-sm" role="group">
+                <div class="btn-group btn-group-sm" role="group" data-region="edittools">
+                    <button type="button" data-action="undo" class="btn btn-outline-secondary icon-no-margin" disabled
+                            aria-label="{{#str}}undoedit, qtype_imageselect{{/str}}" aria-keyshortcuts="Control+Z Meta+Z"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}undoedit, qtype_imageselect{{/str}} (Ctrl+Z)">
+                        <i class="icon fa fa-reply fa-fw" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" data-action="redo" class="btn btn-outline-secondary icon-no-margin" disabled
+                            aria-label="{{#str}}redoedit, qtype_imageselect{{/str}}" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}redoedit, qtype_imageselect{{/str}} (Ctrl+Shift+Z)">
+                        <i class="icon fa fa-share fa-fw" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" data-action="resetimage" class="btn btn-outline-secondary icon-no-margin" disabled
+                            aria-label="{{#str}}resetimage, qtype_imageselect{{/str}}"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}resetimage, qtype_imageselect{{/str}}">
+                        <i class="icon fa fa-clock-rotate-left fa-fw" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div class="btn-group btn-group-sm" role="group" data-region="edittools">
                     <button type="button" data-action="cropimage" class="btn btn-outline-secondary icon-no-margin"
-                            aria-pressed="false" aria-label="{{#str}}cropimage, qtype_imageselect{{/str}}"
-                            data-bs-toggle="tooltip" data-bs-title="{{#str}}cropimage, qtype_imageselect{{/str}}">
+                            aria-pressed="false" aria-label="{{#str}}cropimage, qtype_imageselect{{/str}}" aria-keyshortcuts="C"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}cropimage, qtype_imageselect{{/str}} (C)">
                         <i class="icon fa fa-crop-simple fa-fw" aria-hidden="true"></i>
                     </button>
                     <button type="button" data-action="rotateleft" class="btn btn-outline-secondary icon-no-margin"
-                            aria-label="{{#str}}rotateimageleft, qtype_imageselect{{/str}}"
-                            data-bs-toggle="tooltip" data-bs-title="{{#str}}rotateimageleft, qtype_imageselect{{/str}}">
+                            aria-label="{{#str}}rotateimageleft, qtype_imageselect{{/str}}" aria-keyshortcuts="["
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}rotateimageleft, qtype_imageselect{{/str}} ([)">
                         <i class="icon fa fa-rotate-left fa-fw" aria-hidden="true"></i>
                     </button>
                     <button type="button" data-action="rotateright" class="btn btn-outline-secondary icon-no-margin"
-                            aria-label="{{#str}}rotateimageright, qtype_imageselect{{/str}}"
-                            data-bs-toggle="tooltip" data-bs-title="{{#str}}rotateimageright, qtype_imageselect{{/str}}">
+                            aria-label="{{#str}}rotateimageright, qtype_imageselect{{/str}}" aria-keyshortcuts="]"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}rotateimageright, qtype_imageselect{{/str}} (])">
                         <i class="icon fa fa-rotate-right fa-fw" aria-hidden="true"></i>
                     </button>
+                    <button type="button" data-action="fliphorizontal" class="btn btn-outline-secondary icon-no-margin"
+                            aria-label="{{#str}}flipimagehorizontal, qtype_imageselect{{/str}}" aria-keyshortcuts="H"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}flipimagehorizontal, qtype_imageselect{{/str}} (H)">
+                        <i class="icon fa fa-arrows-left-right fa-fw" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" data-action="flipvertical" class="btn btn-outline-secondary icon-no-margin"
+                            aria-label="{{#str}}flipimagevertical, qtype_imageselect{{/str}}" aria-keyshortcuts="V"
+                            data-bs-toggle="tooltip" data-bs-title="{{#str}}flipimagevertical, qtype_imageselect{{/str}} (V)">
+                        <i class="icon fa fa-arrows-up-down fa-fw" aria-hidden="true"></i>
+                    </button>
                 </div>
-                <button type="button" data-action="deleteimage" class="btn btn-sm btn-outline-danger icon-no-margin ms-auto"
+                <button type="button" data-action="deleteimage" data-region="edittools" class="btn btn-sm btn-outline-danger icon-no-margin ms-auto"
                         aria-label="{{#str}}deleteimage, qtype_imageselect{{/str}}"
                         data-bs-toggle="tooltip" data-bs-title="{{#str}}deleteimage, qtype_imageselect{{/str}}">
                     <i class="icon fa fa-trash-can fa-fw" aria-hidden="true"></i>
@@ -131,12 +170,15 @@ data-region="imagehandler"
             </div>
         </div>
     </div>
-    <div class="d-flex" style="max-width: {{size}}px;">
+    <div class="d-flex align-items-center" style="max-width: {{size}}px;">
         <button type="button" data-action="savechanges" class="btn btn-sm btn-primary me-1 d-none">
             {{#str}}savechanges, qtype_imageselect{{/str}}
         </button>
+        <button type="button" data-action="discardchanges" class="btn btn-sm btn-outline-secondary me-1 d-none">
+            {{#str}}discardchanges, qtype_imageselect{{/str}}
+        </button>
 
-        <div data-region="spinner" class="ml-auto d-none">
+        <div data-region="spinner" class="ms-auto d-none">
             {{#pix}}i/progressbar, core, {{#str}}saving, repository{{/str}}{{/pix}}
         </div>
     </div>

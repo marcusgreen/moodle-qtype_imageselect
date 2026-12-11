@@ -39,23 +39,33 @@ So the student can enter a numeric or short text answer or choose an answer or a
  $string['selectableitemheader'] = 'Selectable image {$a}';
  $string['iscorrect'] = 'Is correct response';
 
- $string['addmoreimages'] = 'Blanks for {no} more selectable images';
+$string['addmoreimages'] = 'Add selectable images';
+$string['numimagestoadd'] = 'Number of images to add';
  $string['questiontext'] = 'Question text';
  $string['questiontext_help'] = 'Help for the questiontext field';
 $string['penalty'] = 'Penalty';
 $string['uploadimage'] = 'Upload image';
+$string['replaceimage'] = 'Replace image';
+$string['dropimage'] = 'Drop an image here or click to upload';
 $string['crop'] = 'Crop';
 $string['deleteimage'] = 'Delete image';
 $string['cropimage'] = 'Crop image';
 $string['rotateimageright'] = 'Rotate right';
 $string['rotateimageleft'] = 'Rotate left';
+$string['flipimagehorizontal'] = 'Flip horizontally';
+$string['flipimagevertical'] = 'Flip vertically';
 $string['savechanges'] = 'Save changes';
+$string['discardchanges'] = 'Discard';
+$string['unsavededits'] = 'Unsaved edits';
 $string['imagetools'] = 'Image tools';
 $string['cropoptions'] = 'Crop options';
 $string['aspectratio'] = 'Aspect ratio';
 $string['aspectratiofree'] = 'Free';
 $string['cropapplyhint'] = 'Apply crop (Enter)';
 $string['cropcancelhint'] = 'Cancel crop (Esc)';
+$string['undoedit'] = 'Undo';
+$string['redoedit'] = 'Redo';
+$string['resetimage'] = 'Reset to original';
 $string['confirm'] = 'Confirm';
 
 $string['confirm'] = 'Confirm';
