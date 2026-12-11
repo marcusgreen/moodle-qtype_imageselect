@@ -76,6 +76,16 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
+     * The correct, partially correct or incorrect feedback for the response.
+     *
+     * @param question_attempt $qa the question attempt to display.
+     * @return string HTML fragment.
+     */
+    protected function specific_feedback(question_attempt $qa) {
+        return $this->combined_feedback($qa);
+    }
+
+    /**
      * Render one selectable image as a tile.
      *
      * The hidden "off" input before the checkbox keeps the existing response

@@ -220,15 +220,24 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
     }
 
     /**
+     * Count the correct images selected, for the "You have correctly
+     * selected N" message shown with partially correct feedback.
      *
-     * @param array $response Passed in from the runtime submission
-     * @return array
-     *
-     * Find count of correct answers, used for displaying marks
-     * for question. Compares answergiven with right/correct answer
+     * @param array $response a response, as returned by get_qt_data().
+     * @return array (int, int) correct images selected, and the number of correct images.
      */
     public function get_num_parts_right(array $response) {
-            return [];
+        $right = 0;
+        $correctcount = 0;
+        foreach ($this->images as $image) {
+            if ($this->is_correct_selection($image->no)) {
+                $correctcount++;
+                if ($this->is_image_selected($image->no, $response)) {
+                    $right++;
+                }
+            }
+        }
+        return [$right, $correctcount];
     }
 
     public function check_file_access($qa, $options, $component, $filearea,
