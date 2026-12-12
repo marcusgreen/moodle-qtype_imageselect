@@ -324,7 +324,10 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
             'src' => self::get_url_for_file($qa, $file, 'selectableimage', $image->id)->out(),
             'alt' => $alt,
             'class' => 'imageselect-image',
-            'loading' => 'lazy',
+            // Not lazy: after Check the page is drawn at the top and then
+            // scrolled back by core, and lazy tiles below the fold would only
+            // start loading after that, so they would pop in late.
+            'decoding' => 'async',
         ];
         if ($info = $file->get_imageinfo()) {
             $attributes['width'] = $info['width'];
