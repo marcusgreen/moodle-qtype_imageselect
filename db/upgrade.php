@@ -60,5 +60,15 @@ function xmldb_qtype_imageselect_upgrade($oldversion = 0) {
         upgrade_plugin_savepoint(true, 2026121204, 'qtype', 'imageselect');
     }
 
+    if ($oldversion < 2026121205) {
+        // A penalty for each wrong image, instead of the question's penalty.
+        $table = new xmldb_table('question_imageselect_images');
+        $field = new xmldb_field('penalty', XMLDB_TYPE_NUMBER, '12, 7', null, null, null, null, 'feedbackformat');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026121205, 'qtype', 'imageselect');
+    }
+
     return true;
 }

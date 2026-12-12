@@ -159,5 +159,30 @@ class qtype_question_test extends advanced_testcase {
 
         $this->assertSame([3, 1, 2], array_column($question->get_ordered_images(), 'no'));
     }
+
+    /**
+     * A wrong image with its own penalty loses that, not the question's penalty.
+     */
+    public function test_image_penalty_overrides_question_penalty(): void {
+        $question = qtype_imageselect_test_helper::make_question('Pick', [1, 0, 0]);
+        $question->imagepenalty = 1;
+        $question->images[2]->penalty = 0.25;
+
+        // Right image plus the mildly wrong one.
+        $this->assertEqualsWithDelta(0.75, $question->grade_response(['p1' => 'on', 'p2' => 'on', 'p3' => 'off'])[0], 1e-7);
+        // Right image plus a wrong one with no penalty of its own: the question's penalty of 1.
+        $this->assertEqualsWithDelta(0.0, $question->grade_response(['p1' => 'on', 'p2' => 'off', 'p3' => 'on'])[0], 1e-7);
+        $this->assertEqualsWithDelta(0.25, $question->get_image_penalty($question->images[2]), 1e-7);
+        $this->assertEqualsWithDelta(1.0, $question->get_image_penalty($question->images[3]), 1e-7);
+    }
+
+    /**
+     * A penalty of 0 on a wrong image means choosing it costs nothing.
+     */
+    public function test_image_penalty_of_zero(): void {
+        $question = qtype_imageselect_test_helper::make_question('Pick', [1, 0]);
+        $question->images[2]->penalty = '0.0000000';
+        $this->assertEqualsWithDelta(1.0, $question->grade_response(['p1' => 'on', 'p2' => 'on'])[0], 1e-7);
+    }
 }
 

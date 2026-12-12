@@ -84,6 +84,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
                 }
                 $question->imagelabel[$imageindex] = $image->label;
                 $question->imagefeedback[$imageindex] = $image->feedback ?? '';
+                $question->imagepenalties[$imageindex] = isset($image->penalty) ? self::penalty_key($image->penalty) : '';
                 $question->fraction[$imageindex] = $image->fraction;
 
             }
@@ -155,6 +156,37 @@ class qtype_imageselect_edit_form extends question_edit_form {
         ];
     }
 
+    /**
+     * The choices for a wrong image's penalty: the question's penalty, or
+     * one of the usual penalties, plus any other value already saved.
+     *
+     * @return array option value => label.
+     */
+    protected function get_image_penalty_options(): array {
+        $penalties = [1.0, 0.5, 0.3333333, 0.25, 0.2, 0.1, 0.0];
+        foreach ($this->question->options->images ?? [] as $image) {
+            if (isset($image->penalty) && !in_array((float) $image->penalty, $penalties)) {
+                $penalties[] = (float) $image->penalty;
+            }
+        }
+        rsort($penalties);
+        $options = ['' => get_string('imagepenaltyquestion', 'qtype_imageselect')];
+        foreach ($penalties as $penalty) {
+            $options[self::penalty_key($penalty)] = format_float(100 * $penalty, -1) . '%';
+        }
+        return $options;
+    }
+
+    /**
+     * The select option value for a penalty, the same however it was stored.
+     *
+     * @param float|string $penalty
+     * @return string
+     */
+    public static function penalty_key($penalty): string {
+        return (string) round((float) $penalty, 7);
+    }
+
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
         $correctcount = 0;
@@ -206,7 +238,6 @@ class qtype_imageselect_edit_form extends question_edit_form {
         $mform->setDefault('shuffleimages', 0);
         $PAGE->requires->js_call_amd('qtype_imageselect/image_feedback', 'init', [$mform->getAttribute('id')]);
 
-        $mform->removeelement('defaultmark');
         $mform->removeelement('generalfeedback');
         $mform->addElement('editor', 'generalfeedback', get_string('generalfeedback', 'question'), ['rows' => 10], $this->editoroptions);
         $mform->setType('generalfeedback', PARAM_RAW);
@@ -288,6 +319,8 @@ class qtype_imageselect_edit_form extends question_edit_form {
         $repeatedoptions = [];
         $repeatedoptions['imagegroup']['default'] = '1';
         $repeatedoptions['imagefeedback']['helpbutton'] = ['imagefeedback', 'qtype_imageselect'];
+        $repeatedoptions['imagepenalties']['helpbutton'] = ['imagepenaltyitem', 'qtype_imageselect'];
+        $repeatedoptions['imagepenalties']['default'] = '';
 
         return $repeatedoptions;
     }
@@ -329,6 +362,12 @@ class qtype_imageselect_edit_form extends question_edit_form {
             'maxlength' => self::IMAGE_FEEDBACK_MAXLENGTH,
         ]);
         $mform->setType('imagefeedback', PARAM_RAW);
+
+        // Only for wrong images; shown and hidden with the feedback by image_feedback.js.
+        $penaltystring = get_string('imagepenaltyitem', 'qtype_imageselect');
+        $penaltyoptions = $this->get_image_penalty_options();
+        $selectableimageitem[] = $mform->createElement('select', 'imagepenalties', $penaltystring, $penaltyoptions);
+        $mform->setType('imagepenalties', PARAM_RAW);
 
         return $selectableimageitem;
     }

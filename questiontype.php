@@ -65,18 +65,6 @@ class qtype_imageselect extends question_type {
     protected function make_hint($hint) {
         return question_hint_with_parts::load_from_record($hint);
     }
-    /**
-     * @param stdClass $question
-     * @param array    $form
-     *
-     * @return object
-     */
-    public function save_question($question, $form) {
-        $counts = array_count_values($form->fraction);
-        $form->defaultmark = $counts[1] ?? 0;
-        return parent::save_question($question, $form);
-    }
-
     public function save_question_options($formdata) {
         global $DB;
         $options = $DB->get_record('question_imageselect', ['questionid' => $formdata->id]);
@@ -106,6 +94,9 @@ class qtype_imageselect extends question_type {
             $image->label = $formdata->imagelabel[$imageno];
             $image->feedback = trim($formdata->imagefeedback[$imageno] ?? '');
             $image->feedbackformat = FORMAT_MOODLE;
+            // Blank means use the question's penalty. Only wrong images have one.
+            $penalty = $formdata->imagepenalties[$imageno] ?? '';
+            $image->penalty = ($penalty === '' || $image->fraction > 0) ? null : (float) $penalty;
                 $info = file_get_draft_area_info($formdata->imageitem[$imageno]);
             if ($info['filecount'] > 0 || ('' != trim($formdata->imagelabel[$imageno]))) {
                 $draftitemid = $formdata->imageitem[$imageno];
@@ -242,6 +233,7 @@ class qtype_imageselect extends question_type {
             $question->fraction[$imageindex] = $format->getpath($imagexml, ['#', 'fraction', 0, '#'], 0);
             $feedbackpath = ['#', 'feedback', 0, '#', 'text', 0, '#'];
             $question->imagefeedback[$imageindex] = $format->getpath($imagexml, $feedbackpath, '', true);
+            $question->imagepenalties[$imageindex] = $format->getpath($imagexml, ['#', 'penalty', 0, '#'], '');
         }
         ksort($question->imageitem);
         $question->noitems = count($question->imageitem);
@@ -278,6 +270,9 @@ class qtype_imageselect extends question_type {
             $output .= "      <no>{$image->no}</no>\n";
             $output .= $format->writetext($image->label, 3);
             $output .= "      <fraction>{$image->fraction}</fraction>\n";
+            if (isset($image->penalty)) {
+                $output .= "      <penalty>{$image->penalty}</penalty>\n";
+            }
             if (trim($image->feedback ?? '') !== '') {
                 $output .= "      <feedback {$format->format($image->feedbackformat)}>\n";
                 $output .= $format->writetext($image->feedback, 4);

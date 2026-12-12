@@ -302,5 +302,50 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertStringContainsString('<shuffleimages>1</shuffleimages>', $this->export_question($shuffled->id));
         $this->assertStringContainsString('<shuffleimages>0</shuffleimages>', $this->export_question($plain->id));
     }
+
+    public function test_default_mark_comes_from_the_form(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        // Both images right: the default mark is still the one entered, not 2.
+        $question = $generator->create_question('imageselect', 'animals', [
+            'category' => $category->id,
+            'fraction' => [1, 1],
+            'defaultmark' => 1,
+        ]);
+        $this->assertEquals(1, $DB->get_field('question', 'defaultmark', ['id' => $question->id]));
+
+        $question = $generator->create_question('imageselect', 'animals', [
+            'category' => $category->id,
+            'defaultmark' => 3,
+        ]);
+        $this->assertEquals(3, $DB->get_field('question', 'defaultmark', ['id' => $question->id]));
+    }
+
+    public function test_image_penalty_saved_and_exported(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        // Square (wrong) gets its own penalty; Tall (right) is given one too, which is ignored.
+        $question = $generator->create_question('imageselect', 'animals', [
+            'category' => $category->id,
+            'imagepenalties' => ['0.25', '0.5'],
+        ]);
+
+        $images = array_values($DB->get_records('question_imageselect_images', ['questionid' => $question->id], 'no'));
+        $this->assertEqualsWithDelta(0.25, $images[0]->penalty, 1e-7);
+        $this->assertNull($images[1]->penalty);
+
+        $xml = $this->export_question($question->id);
+        $this->assertMatchesRegularExpression('~<no>1</no>.*?<penalty>0.2500000</penalty>.*?</image>~s', $xml);
+        preg_match_all('~<image>.*?</image>~s', $xml, $images);
+        $this->assertEquals(1, substr_count(implode('', $images[0]), '<penalty>'));
+    }
 }
 

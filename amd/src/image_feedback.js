@@ -19,8 +19,9 @@
  * Keeps the per-image feedback boxes in the edit form compact.
  *
  * Each feedback box starts collapsed unless it has text, and a "Feedback"
- * toggle is added to the row with the label and "Is correct". The
- * placeholder says whether to explain why the image is right or wrong.
+ * toggle is added to the row with the label and "Is correct". For a wrong
+ * image the toggle also opens its "Penalty if chosen". The placeholder says
+ * whether to explain why the image is right or wrong.
  * Without JavaScript, the boxes are simply always shown.
  *
  * @module     qtype_imageselect/image_feedback
@@ -35,25 +36,10 @@ const SELECTORS = {
 };
 
 /**
- * Show whether a slot's feedback box is open, and whether it has text.
+ * Set up the feedback box, and the penalty for a wrong image, for one image slot.
  *
- * @param {HTMLButtonElement} toggle the toggle button.
- * @param {HTMLElement} row the feedback box's form row.
- * @param {HTMLTextAreaElement} textarea the feedback box.
- */
-const updateToggle = (toggle, row, textarea) => {
-    toggle.setAttribute('aria-expanded', row.hidden ? 'false' : 'true');
-    const hasText = textarea.value.trim() !== '';
-    toggle.classList.toggle('has-feedback', hasText);
-    // A filled icon once the image has feedback.
-    const icon = toggle.querySelector('.icon');
-    icon.classList.toggle('fa-solid', hasText);
-    icon.classList.toggle('fa-regular', !hasText);
-    toggle.querySelector('.imageselect-feedbackstatus').hidden = !hasText;
-};
-
-/**
- * Set up the feedback box for one image slot.
+ * One toggle opens both. The penalty is only shown while "Is correct" is not
+ * ticked, and the toggle is labelled to match.
  *
  * @param {HTMLTextAreaElement} textarea the feedback box.
  * @param {Object} strings the strings, by key.
@@ -63,16 +49,23 @@ const setupSlot = (textarea, strings) => {
     const row = textarea.closest('.fitem');
     const detailsrow = document.getElementById(`fgroup_id_imagedetails_${index}`);
     const correct = document.getElementById(`id_fraction_${index}`);
+    const penalty = document.getElementById(`id_imagepenalties_${index}`);
+    const penaltyrow = penalty?.closest('.fitem');
     if (!row || !detailsrow || !row.id) {
         return;
     }
 
+    const isCorrect = () => !!correct?.checked;
+    const hasFeedback = () => textarea.value.trim() !== '';
+    const hasPenalty = () => !!penalty && penalty.value !== '' && !isCorrect();
+
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'btn btn-link btn-sm imageselect-feedbacktoggle';
-    toggle.setAttribute('aria-controls', row.id);
+    toggle.setAttribute('aria-controls', [row.id, penaltyrow?.id].filter(Boolean).join(' '));
     toggle.innerHTML = '<i class="icon fa-regular fa-comment fa-fw" aria-hidden="true"></i>';
-    toggle.append(strings.imagefeedback);
+    const label = document.createElement('span');
+    toggle.append(label);
     const status = document.createElement('span');
     status.className = 'imageselect-feedbackstatus visually-hidden';
     status.textContent = ` (${strings.imagefeedbackadded})`;
@@ -80,23 +73,38 @@ const setupSlot = (textarea, strings) => {
     (detailsrow.querySelector('.felement') ?? detailsrow).append(toggle);
 
     row.classList.add('imageselect-feedbackrow');
-    row.hidden = textarea.value.trim() === '';
-    updateToggle(toggle, row, textarea);
+    penaltyrow?.classList.add('imageselect-feedbackrow');
+    let open = hasFeedback() || hasPenalty();
+
+    const update = () => {
+        row.hidden = !open;
+        if (penaltyrow) {
+            penaltyrow.hidden = !open || isCorrect();
+        }
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        label.textContent = isCorrect() ? strings.imagefeedback : strings.imagefeedbackpenalty;
+        textarea.placeholder = isCorrect() ? strings.imagefeedbackright : strings.imagefeedbackwrong;
+
+        // A filled icon once the image has feedback or its own penalty.
+        const filled = hasFeedback() || hasPenalty();
+        toggle.classList.toggle('has-feedback', filled);
+        const icon = toggle.querySelector('.icon');
+        icon.classList.toggle('fa-solid', filled);
+        icon.classList.toggle('fa-regular', !filled);
+        status.hidden = !filled;
+    };
+    update();
 
     toggle.addEventListener('click', () => {
-        row.hidden = !row.hidden;
-        updateToggle(toggle, row, textarea);
-        if (!row.hidden) {
+        open = !open;
+        update();
+        if (open) {
             textarea.focus();
         }
     });
-    textarea.addEventListener('input', () => updateToggle(toggle, row, textarea));
-
-    const setPlaceholder = () => {
-        textarea.placeholder = correct?.checked ? strings.imagefeedbackright : strings.imagefeedbackwrong;
-    };
-    setPlaceholder();
-    correct?.addEventListener('change', setPlaceholder);
+    textarea.addEventListener('input', update);
+    penalty?.addEventListener('change', update);
+    correct?.addEventListener('change', update);
 };
 
 /**
@@ -109,7 +117,8 @@ export const init = async(formid) => {
     if (!form) {
         return;
     }
-    const keys = ['imagefeedback', 'imagefeedbackadded', 'imagefeedbackright', 'imagefeedbackwrong'];
+    const keys = ['imagefeedback', 'imagefeedbackadded', 'imagefeedbackpenalty', 'imagefeedbackright',
+        'imagefeedbackwrong'];
     const values = await getStrings(keys.map((key) => ({key, component: 'qtype_imageselect'})));
     const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
     form.querySelectorAll(SELECTORS.FEEDBACK).forEach((textarea) => setupSlot(textarea, strings));

@@ -379,30 +379,49 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
     }
 
     /**
+     * The penalty for choosing a wrong image: its own penalty if it has
+     * one, otherwise the question's imagepenalty.
+     *
+     * @param stdClass $image the image record.
+     * @return float
+     */
+    public function get_image_penalty(stdClass $image): float {
+        if (isset($image->penalty) && $image->penalty !== '') {
+            return (float) $image->penalty;
+        }
+        return (float) $this->imagepenalty;
+    }
+
+    /**
      * Score one response as a fraction.
      *
      * Each correct image selected scores 1 and each incorrect image selected
-     * loses imagepenalty. The total is divided by the number of correct
-     * images, so selecting every image does not score full marks.
+     * loses its penalty (see get_image_penalty()). The total is divided by
+     * the number of correct images, so selecting every image does not score
+     * full marks.
      *
      * @param array $response a response, as returned by get_qt_data().
      * @return float the fraction, between 0 and 1.
      */
     protected function score_response(array $response): float {
         $right = 0;
-        $wrong = 0;
+        $penalty = 0.0;
         $correctcount = 0;
         foreach ($this->images as $image) {
             $correct = $this->is_correct_selection($image->no);
             $correctcount += $correct;
             if ($this->is_image_selected($image->no, $response)) {
-                $correct ? $right++ : $wrong++;
+                if ($correct) {
+                    $right++;
+                } else {
+                    $penalty += $this->get_image_penalty($image);
+                }
             }
         }
         if (!$correctcount) {
             return 0.0;
         }
-        $fraction = ($right - $wrong * $this->imagepenalty) / $correctcount;
+        $fraction = ($right - $penalty) / $correctcount;
         return max(0.0, min(1.0, $fraction));
     }
 }
