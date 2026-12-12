@@ -519,6 +519,23 @@
  };
 
  /**
+  * Show an image that is already saved in this editor's draft area, for
+  * example one generated with AI, as if it had just been uploaded and saved.
+  *
+  * @param {HTMLElement} target the editor's wrapper (.imagehandler_wrapper).
+  * @param {String} url the image's draft file URL.
+  */
+ export const showSavedImage = (target, url) => {
+     setEditableImage(target, url);
+     target.setAttribute('data-currentimage', url);
+     const hiddenFormField = target.querySelector(selectors.regions.hiddenFormField);
+     if (hiddenFormField) {
+         hiddenFormField.value = target.getAttribute('data-draftitemid');
+     }
+     showEditActions(target);
+ };
+
+ /**
   * Initiate the editable image controls.
   *
   * @param {HTMLElement} target DOM node of the editable image

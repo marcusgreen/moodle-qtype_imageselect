@@ -229,8 +229,9 @@ class qtype_imageselect_edit_form extends question_edit_form {
         );
         $mform->addHelpButton('questionaudio', 'questionaudio', 'qtype_imageselect');
 
-        list($itemrepeatsatstart, ) = $this->get_image_item_repeats();
+        list($itemrepeatsatstart, $imagerepeats) = $this->get_image_item_repeats();
         $this->definition_selectable_images($mform, $itemrepeatsatstart);
+        $this->definition_ai_image($mform, $imagerepeats);
 
         $mform->addElement('advcheckbox', 'shuffleimages', get_string('shuffleimages', 'qtype_imageselect'));
         $mform->addHelpButton('shuffleimages', 'shuffleimages', 'qtype_imageselect');
@@ -302,6 +303,76 @@ class qtype_imageselect_edit_form extends question_edit_form {
         $mform->addGroup($addgroup, 'additemsgroup', '', ' ', false);
         $mform->setType('additemsno', PARAM_INT);
         $mform->setDefault('additemsno', self::ADD_NUM_ITEMS);
+    }
+
+    /**
+     * A row to generate an image with AI: what to draw, and which image slot
+     * to put it in. ai_image.js does the generating; nothing here is saved.
+     *
+     * @param MoodleQuickForm $mform
+     * @param int $imagerepeats the number of image slots on the form.
+     */
+    protected function definition_ai_image($mform, int $imagerepeats): void {
+        global $PAGE;
+        $imageeditor = \qtype_imageselect\local\imageeditor\imageeditor::class;
+        $status = $imageeditor::get_ai_status($this->context);
+        if (!$status->available) {
+            // Tell site admins why the row is missing, unless they turned it off.
+            if (is_siteadmin() && $status->reason && $status->reason !== $imageeditor::AI_SETTING_OFF) {
+                $url = new \moodle_url('/admin/settings.php', ['section' => 'aiprovider']);
+                $link = \html_writer::link($url, get_string('aiproviders', 'core_ai'));
+                $message = $status->message ?? get_string('imageeditor_aistatus_' . $status->reason, 'qtype_imageselect', $link);
+                $message .= ' ' . get_string('aistatusadminonly', 'qtype_imageselect');
+                $label = get_string('aiimage', 'qtype_imageselect');
+                $mform->addElement('static', 'aiimagestatus', $label, \html_writer::div($message, 'text-muted'));
+            }
+            return;
+        }
+
+        $slots = [];
+        for ($i = 0; $i < $imagerepeats; $i++) {
+            $slots[$i] = get_string('aislotoption', 'qtype_imageselect', $i + 1);
+        }
+        $group = [
+            $mform->createElement('text', 'aiprompt', get_string('aiprompt', 'qtype_imageselect'), [
+                'size' => 40,
+                'maxlength' => 1000,
+                'placeholder' => get_string('aipromptplaceholder', 'qtype_imageselect'),
+                'aria-label' => get_string('aiprompt', 'qtype_imageselect'),
+            ]),
+            $mform->createElement('select', 'aislot', get_string('aislot', 'qtype_imageselect'), $slots, [
+                'aria-label' => get_string('aislot', 'qtype_imageselect'),
+            ]),
+            $mform->createElement(
+                'button',
+                'aigenerate',
+                get_string('aigenerate', 'qtype_imageselect'),
+                $status->disabled ? ['disabled' => 'disabled'] : []
+            ),
+        ];
+        $mform->addGroup($group, 'aiimagegroup', get_string('aiimage', 'qtype_imageselect'), ' ', false);
+        $mform->setType('aiprompt', PARAM_TEXT);
+        $mform->addHelpButton('aiimagegroup', 'aiimage', 'qtype_imageselect');
+        if ($status->disabled) {
+            $mform->addElement('static', 'aiimagelimit', '', \html_writer::div(format_string($status->disabled), 'text-danger'));
+        }
+        $backend = \qtype_imageselect\local\imageeditor\ai\backend::get();
+        if ($backend instanceof \qtype_imageselect\local\imageeditor\ai\local_ai_manager) {
+            // The data sharing notice and quota of local_ai_manager, as in qtype_aitext and assignfeedback_aif.
+            global $USER;
+            $widgets = \html_writer::div('', '', ['data-qtype-imageselect' => 'aiinfobox']) .
+                \html_writer::div('', '', ['data-qtype-imageselect' => 'aiquota']);
+            $mform->addElement('static', 'aiimageinfo', '', $widgets);
+            $infobox = ['qtype_imageselect', $USER->id, '[data-qtype-imageselect="aiinfobox"]', ['imggen']];
+            $PAGE->requires->js_call_amd('local_ai_manager/infobox', 'renderInfoBox', $infobox);
+            $quota = ['[data-qtype-imageselect="aiquota"]', ['imggen']];
+            $PAGE->requires->js_call_amd('local_ai_manager/userquota', 'renderUserQuota', $quota);
+        }
+        $PAGE->requires->js_call_amd('qtype_imageselect/ai_image', 'init', [
+            $mform->getAttribute('id'),
+            $this->context->id,
+            \qtype_imageselect\local\imageeditor\ai\backend::get()->get_name(),
+        ]);
     }
 
     /**

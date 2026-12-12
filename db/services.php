@@ -30,4 +30,11 @@ $functions = [
         'type' => 'write',
         'ajax' => true,
     ],
+    'qtype_imageselect_imageeditor_generate_image' => [
+        'classname' => \qtype_imageselect\local\imageeditor\external\generate_image::class,
+        'description' => 'Generate an image with AI into the current user\'s draft area, for the image editor.',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'qtype/imageselect:generateimage',
+    ],
 ];

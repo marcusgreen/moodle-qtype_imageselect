@@ -23,12 +23,14 @@ namespace qtype_imageselect\local\imageeditor;
  * own plugin. Everything that belongs to it:
  *
  * - classes/local/imageeditor/ (this namespace): the form element, the
- *   renderable and the web service.
+ *   renderable, the web services and ai/ (the AI systems for generating images).
  * - templates/imageeditor/editor.mustache
  * - amd/src/imageeditor/ (editor.js, cropper.js, cropper.css)
  * - strings starting with "imageeditor_" in lang/
  * - the "Image editor" section of styles.css
- * - the function in db/services.php named by WS_FUNCTION
+ * - the functions in db/services.php named by WS_FUNCTION and WS_GENERATE
+ * - the capability CAP_GENERATE in db/access.php, the settings SETTING_AI and
+ *   SETTING_BACKEND, and the local_ai_manager hook in db/hooks.php
  * - the cropper.js entry in thirdpartylibs.xml
  * - tests: tests/behat/image_editor.feature and the image slot steps in
  *   tests/behat/behat_qtype_imageselect.php
@@ -58,11 +60,70 @@ class imageeditor {
     /** Longest side, in pixels, that saved images are scaled down to. */
     const MAX_SIZE = 563;
 
+    /** The web service that generates an image with AI into an editor. */
+    const WS_GENERATE = self::COMPONENT . '_imageeditor_generate_image';
+
+    /** The admin setting (in COMPONENT) that turns AI image generation on. */
+    const SETTING_AI = 'aigenerateimage';
+
+    /** The capability needed to generate images with AI. */
+    const CAP_GENERATE = 'qtype/imageselect:generateimage';
+
     /**
      * Register the form element, so forms can add it by ELEMENT_TYPE.
      */
     public static function register_form_element(): void {
         \MoodleQuickForm::registerElementType(self::ELEMENT_TYPE, __DIR__ . '/form_element.php', form_element::class);
+    }
+
+    /** The admin setting (in COMPONENT) that picks the AI system, see ai\backend::BACKENDS. */
+    const SETTING_BACKEND = 'aibackend';
+
+    /** Reason codes from get_ai_status(), each with an imageeditor_aistatus_* string. */
+    const AI_SETTING_OFF = 'settingoff';
+    /** The user lacks CAP_GENERATE. */
+    const AI_NO_CAPABILITY = 'nocapability';
+    /** Core AI: no enabled provider has image generation turned on and configured. */
+    const AI_NO_PROVIDER = 'noprovider';
+    /** Core AI: providers have image generation turned on, but none has a model set. */
+    const AI_NO_MODEL = 'nomodel';
+    /** Core AI: AI tools are turned off for the course. */
+    const AI_COURSE_OFF = 'courseoff';
+    /** The chosen AI system is not installed. */
+    const AI_BACKEND_MISSING = 'backendmissing';
+    /** The chosen AI system says image generation is not available; see the status message. */
+    const AI_BACKEND_UNAVAILABLE = 'backendunavailable';
+
+    /**
+     * Whether the current user can generate images with AI in this context.
+     *
+     * @param \context $context the context the images are for.
+     * @return bool
+     */
+    public static function can_generate_images(\context $context): bool {
+        return self::get_ai_status($context)->available;
+    }
+
+    /**
+     * Whether AI image generation is available here, and if not, why not.
+     *
+     * Checks this plugin's setting and the capability, then asks the AI
+     * system chosen in SETTING_BACKEND (see ai\backend). Only settings are
+     * checked; nothing is sent to the AI system.
+     *
+     * @param \context $context the context the images are for.
+     * @return \stdClass with available (bool), reason (one of the AI_* codes, or null),
+     *     message (why it is not available, for admins, or null) and disabled
+     *     (why Generate is disabled, such as a limit reached, or null).
+     */
+    public static function get_ai_status(\context $context): \stdClass {
+        if (!get_config(self::COMPONENT, self::SETTING_AI)) {
+            return (object) ['available' => false, 'reason' => self::AI_SETTING_OFF, 'message' => null, 'disabled' => null];
+        }
+        if (!has_capability(self::CAP_GENERATE, $context)) {
+            return (object) ['available' => false, 'reason' => self::AI_NO_CAPABILITY, 'message' => null, 'disabled' => null];
+        }
+        return ai\backend::get()->get_status($context);
     }
 
     /**
