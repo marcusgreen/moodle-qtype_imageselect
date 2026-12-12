@@ -40,7 +40,7 @@ class qtype_imageselect_test_helper extends question_test_helper {
      * @return string
      */
     public function get_test_questions() {
-        return ['animals'];
+        return ['animals', 'animalsaudio'];
     }
 
     /**
@@ -87,6 +87,29 @@ class qtype_imageselect_test_helper extends question_test_helper {
         }
 
         test_question_maker::set_standard_combined_feedback_form_data($fromform);
+        return $fromform;
+    }
+
+    /**
+     * Form data for the "animals" question with question audio.
+     *
+     * @return stdClass the form data.
+     */
+    public function get_imageselect_question_form_data_animalsaudio() {
+        global $CFG, $USER;
+        $fromform = $this->get_imageselect_question_form_data_animals();
+        $fromform->name = 'Image select animals with audio';
+
+        $draftitemid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_pathname([
+            'contextid' => context_user::instance($USER->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftitemid,
+            'filepath' => '/',
+            'filename' => 'question.mp3',
+        ], $CFG->dirroot . '/question/type/imageselect/tests/fixtures/question.mp3');
+        $fromform->questionaudio = $draftitemid;
         return $fromform;
     }
 
