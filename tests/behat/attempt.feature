@@ -43,6 +43,9 @@ Feature: Attempt and review imageselect questions
     And image "Square" in question "2" should be selected
     And image "Tall" in question "2" should not be selected
     And image "Tall" in question "1" should be enabled
+    # Every image shows a checkbox, empty until it is chosen, so the tick means "chosen" not "right".
+    And "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]//div[contains(@class, 'imageselect-tile')][.//span[contains(@class, 'imageselect-caption')][normalize-space(.) = 'Square']]//span[contains(@class, 'imageselect-check')]" "xpath_element" should be visible
+    And "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]//div[contains(@class, 'imageselect-tile')][.//span[contains(@class, 'imageselect-caption')][normalize-space(.) = 'Tall']]//span[contains(@class, 'imageselect-check')]" "xpath_element" should be visible
     And the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]//div[contains(@class, 'qtype_imageselect')]" "xpath_element" should meet accessibility standards with "best-practice" extra tests
 
   @accessibility
@@ -57,6 +60,7 @@ Feature: Attempt and review imageselect questions
     Then image "Tall" in question "1" should be correct
     And image "Square" in question "2" should be incorrect
     And image "Tall" in question "2" should be missed
+    And "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]//div[contains(@class, 'imageselect-tile')][.//span[contains(@class, 'imageselect-caption')][normalize-space(.) = 'Tall']]//span[contains(@class, 'imageselect-check')]" "xpath_element" should be visible
     And I should see "Yes, it is three times taller than it is wide." in the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]" "xpath_element"
     And I should not see "A square is as wide as it is tall." in the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]" "xpath_element"
     And I should see "A square is as wide as it is tall." in the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[2]" "xpath_element"

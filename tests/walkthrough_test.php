@@ -375,4 +375,22 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
 
         $this->assertStringNotContainsString('qtype_imageselect/confetti', $this->render_and_get_page_js());
     }
+
+    /**
+     * The "Selected" label is off by default, and can be turned on.
+     */
+    public function test_selected_text_setting(): void {
+        $this->resetAfterTest();
+        $this->start_attempt_at_question($this->make_question(), 'deferredfeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'off']);
+
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringNotContainsString('imageselect-selectedtext', $html);
+        // The box is drawn either way.
+        $this->assertStringContainsString('imageselect-check', $html);
+
+        set_config('showselectedtext', 1, 'qtype_imageselect');
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringContainsString('<span class="imageselect-selectedtext">Selected</span>', $html);
+    }
 }

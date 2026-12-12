@@ -228,9 +228,13 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
 
         $label = html_writer::span(
             $this->image_tag($qa, $image, $caption) .
+                // A box that fills with a dot when chosen, and the word
+                // "Selected". Not a tick, which would read as "this is right"
+                // before anything is marked. Hidden from screen readers, which
+                // already announce the checkbox as checked.
                 html_writer::span(
-                    $this->output->pix_icon('e/tick', '', 'moodle', ['class' => 'iconsmall']),
-                    'imageselect-check',
+                    html_writer::span('', 'imageselect-check') . $this->selected_text(),
+                    'imageselect-selection',
                     ['aria-hidden' => 'true']
                 ) .
                 $feedback,
@@ -267,6 +271,19 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
                 $imagefeedback,
             implode(' ', $tileclasses)
         );
+    }
+
+    /**
+     * The "Selected" label shown next to the box on a chosen image, if the
+     * admin has it turned on. CSS only shows it when the image is chosen.
+     *
+     * @return string HTML fragment, or '' if the label is turned off.
+     */
+    protected function selected_text(): string {
+        if (!(get_config('qtype_imageselect')->showselectedtext ?? 0)) {
+            return '';
+        }
+        return html_writer::span(get_string('selected', 'qtype_imageselect'), 'imageselect-selectedtext');
     }
 
     /**

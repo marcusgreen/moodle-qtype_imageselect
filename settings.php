@@ -40,6 +40,13 @@ if ($ADMIN->fulltree) {
         $penaltyoptions
     ));
 
+    $settings->add(new admin_setting_configcheckbox(
+        'qtype_imageselect/showselectedtext',
+        new lang_string('showselectedtext', 'qtype_imageselect'),
+        new lang_string('showselectedtext_desc', 'qtype_imageselect'),
+        0
+    ));
+
     // Confetti for a correct answer, with the presets from local_confetti.
     $settings->add(new admin_setting_heading(
         'qtype_imageselect/confettiheading',

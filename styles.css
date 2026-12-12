@@ -77,32 +77,77 @@
   transform: translateY(-2px);
 }
 
-/* Selected: thick theme border plus a tick badge, so it is not colour alone. */
+/* Selected: thick theme border plus a box with a filled dot, so it is not
+   colour alone. The box is drawn on every image, empty until it is chosen.
+   There is no tick, which would read as "this is right"; marking uses the
+   round correct/incorrect icon in the other corner. */
 .qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-frame {
   border-color: var(--bs-primary);
   box-shadow: 0 0 0 2px var(--bs-primary);
 }
 
-.qtype_imageselect .imageselect-check {
+.qtype_imageselect .imageselect-selection {
   position: absolute;
   top: 0.4rem;
-  right: 0.4rem;
-  display: none;
+  left: 0.4rem;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  color: var(--bs-white);
-  background-color: var(--bs-primary);
-  border-radius: 50%;
+  gap: 0.25rem;
 }
 
-.qtype_imageselect .imageselect-check .icon {
-  margin: 0;
+.qtype_imageselect .imageselect-check {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: var(--bs-body-bg);
+  border: 2px solid var(--bs-secondary-color);
+  border-radius: var(--bs-border-radius-sm);
+}
+
+.qtype_imageselect .imageselect-check::after {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  background-color: transparent;
+}
+
+.qtype_imageselect:not(.readonly) .imageselect-label:hover .imageselect-check {
+  border-color: var(--bs-primary);
 }
 
 .qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-check {
-  display: flex;
+  border-color: var(--bs-primary);
+}
+
+.qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-check::after {
+  background-color: var(--bs-primary);
+}
+
+.qtype_imageselect .imageselect-selectedtext {
+  display: none;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--bs-white);
+  background-color: var(--bs-primary);
+  border-radius: var(--bs-border-radius-pill);
+}
+
+.qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-selectedtext {
+  display: inline-block;
+}
+
+/* High contrast mode drops background colours, so draw the dot in text colour. */
+@media (forced-colors: active) {
+  .qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-check::after {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
 }
 
 .qtype_imageselect .imageselect-input:focus-visible + .imageselect-label .imageselect-frame {
@@ -115,7 +160,7 @@
   cursor: default;
 }
 
-/* Feedback. The correct/incorrect icon replaces the tick badge. */
+/* Feedback: the correct/incorrect icon, opposite the checkbox. */
 .qtype_imageselect .imageselect-feedback {
   position: absolute;
   top: 0.4rem;
@@ -132,11 +177,6 @@
   width: auto;
   height: auto;
   font-size: inherit;
-}
-
-.qtype_imageselect .is-correct .imageselect-check,
-.qtype_imageselect .is-incorrect .imageselect-check {
-  display: none !important;
 }
 
 .qtype_imageselect .is-correct .imageselect-input:checked + .imageselect-label .imageselect-frame {

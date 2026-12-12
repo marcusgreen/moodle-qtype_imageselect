@@ -96,7 +96,9 @@ $string['rotateimageleft'] = 'Rotate left';
 $string['rotateimageright'] = 'Rotate right';
 $string['savechanges'] = 'Save changes';
 $string['selectableitemheader'] = 'Selectable image {$a}';
-
-  $string['undoedit'] = 'Undo';
+$string['selected'] = 'Selected';
+$string['showselectedtext'] = 'Show "Selected" on chosen images';
+$string['showselectedtext_desc'] = 'Add the word "Selected" next to the box on each image a student has chosen. The box fills with a dot either way; the word helps students who can read.';
+$string['undoedit'] = 'Undo';
 $string['unsavededits'] = 'Unsaved edits';
 $string['uploadimage'] = 'Upload image';
