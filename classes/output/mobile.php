@@ -24,32 +24,36 @@
 
 namespace qtype_imageselect\output;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
- * Mobile output class for imageselect question type
+ * Mobile app support for the imageselect question type.
  *
  * @package    qtype_imageselect
- * @copyright  20XX YOUR NAME
+ * @copyright  2026 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class mobile {
-
     /**
-     * Returns the imageselect question type for the quiz the mobile app.
+     * The template and JavaScript that render an imageselect question in the
+     * Moodle app (CoreQuestionDelegate).
      *
-     * @return void
+     * The app passes in the question HTML from the web renderer;
+     * mobile/mobile.js takes the question text, audio and image tiles out of
+     * it, and mobile/addon-qtype-imageselect.html lays them out.
+     *
+     * @param array $args from the app, including appversioncode.
+     * @return array
      */
-    public static function mobile_get_imageselect() {
+    public static function mobile_get_imageselect($args) {
         global $CFG;
+        $folder = $CFG->dirroot . '/question/type/imageselect/mobile';
         return [
             'templates' => [
                 [
                     'id' => 'main',
-                    'html' => file_get_contents($CFG->dirroot .'/question/type/imageselect/mobile/qtype-imageselect.html')
-                    ]
+                    'html' => file_get_contents($folder . '/addon-qtype-imageselect.html'),
+                ],
             ],
-            'javascript' => file_get_contents($CFG->dirroot . '/question/type/imageselect/mobile/mobile.js')
+            'javascript' => file_get_contents($folder . '/mobile.js'),
         ];
     }
 }

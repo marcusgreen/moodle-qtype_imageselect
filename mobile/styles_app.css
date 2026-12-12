@@ -1,4 +1,192 @@
+/* The imageselect question in the Moodle app. These follow styles.css,
+   with the app's Ionic colours in place of Bootstrap's. */
+.qtype_imageselect .imageselect-choices {
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  min-width: 0;
+}
 
-.qtype-imageselect .yourclassname {
+.qtype_imageselect .visually-hidden,
+.qtype_imageselect .imageselect-input {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
 
+.qtype_imageselect .imageselect-audio-wrapper {
+  padding: 8px 16px 0;
+}
+
+.qtype_imageselect .imageselect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.qtype_imageselect .imageselect-tile {
+  position: relative;
+}
+
+.qtype_imageselect .imageselect-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.qtype_imageselect .imageselect-frame {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1 / 1;
+  padding: 6px;
+  background-color: var(--ion-background-color, #fff);
+  border: 2px solid var(--ion-color-step-250, #c8c8c8);
+  border-radius: 12px;
+}
+
+.qtype_imageselect .imageselect-image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.qtype_imageselect .imageselect-caption {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.qtype_imageselect .imageselect-caption p:last-child {
+  margin-bottom: 0;
+}
+
+/* Chosen: thick border plus a box with a dot, never a tick. */
+.qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-frame {
+  border-color: var(--ion-color-primary);
+  box-shadow: 0 0 0 2px var(--ion-color-primary);
+}
+
+.qtype_imageselect .imageselect-selection {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qtype_imageselect .imageselect-check {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background-color: var(--ion-background-color, #fff);
+  border: 2px solid var(--ion-color-medium);
+  border-radius: 4px;
+}
+
+.qtype_imageselect .imageselect-check::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background-color: transparent;
+}
+
+.qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-check {
+  border-color: var(--ion-color-primary);
+}
+
+.qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-check::after {
+  background-color: var(--ion-color-primary);
+}
+
+.qtype_imageselect .imageselect-selectedtext {
+  display: none;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ion-color-primary-contrast, #fff);
+  background-color: var(--ion-color-primary);
+  border-radius: 999px;
+}
+
+.qtype_imageselect .imageselect-input:checked + .imageselect-label .imageselect-selectedtext {
+  display: inline-block;
+}
+
+.qtype_imageselect .imageselect-input:focus-visible + .imageselect-label .imageselect-frame {
+  outline: 3px solid var(--ion-color-primary);
+  outline-offset: 3px;
+}
+
+.qtype_imageselect.readonly .imageselect-label {
+  cursor: default;
+}
+
+/* Marking: the round correct/incorrect icon, opposite the box. */
+.qtype_imageselect .imageselect-feedback {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  font-size: 1.5rem;
+  line-height: 1;
+  background-color: var(--ion-background-color, #fff);
+  border-radius: 50%;
+}
+
+.qtype_imageselect .is-correct .imageselect-input:checked + .imageselect-label .imageselect-frame {
+  border-color: var(--ion-color-success);
+  box-shadow: 0 0 0 2px var(--ion-color-success);
+}
+
+.qtype_imageselect .is-incorrect .imageselect-input:checked + .imageselect-label .imageselect-frame {
+  border-color: var(--ion-color-danger);
+  box-shadow: 0 0 0 2px var(--ion-color-danger);
+}
+
+.qtype_imageselect .is-missed .imageselect-frame {
+  border: 2px dashed var(--ion-color-success);
+}
+
+.qtype_imageselect .imageselect-missed {
+  align-self: center;
+  padding: 2px 8px;
+  font-size: 0.75rem;
+  color: var(--ion-color-success-shade);
+  background-color: rgba(var(--ion-color-success-rgb), 0.15);
+  border-radius: 999px;
+}
+
+/* The teacher's feedback for a chosen image, under its tile. */
+.qtype_imageselect .imageselect-imagefeedback {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-left: 3px solid var(--ion-color-medium);
+  font-size: 0.875rem;
+}
+
+.qtype_imageselect .is-correct .imageselect-imagefeedback {
+  border-left-color: var(--ion-color-success);
+}
+
+.qtype_imageselect .is-incorrect .imageselect-imagefeedback {
+  border-left-color: var(--ion-color-danger);
 }

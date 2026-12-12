@@ -24,27 +24,29 @@
 defined('MOODLE_INTERNAL') || die();
 
 $addons = [
-    "qtype_imageselect" => [
-        "handlers" => [ // Different places where the add-on will display content.
-            'imageselect' => [ // Handler unique name (can be anything).
+    'qtype_imageselect' => [
+        'handlers' => [
+            'imageselect' => [
                 'displaydata' => [
-                    'title' => 'imageselect question',
-                    'icon' => '/question/type/imageselect/pix/icon.gif',
+                    'title' => 'Imageselect question',
+                    'icon' => '/question/type/imageselect/pix/icon.svg',
                     'class' => '',
                 ],
-                'delegate' => 'CoreQuestionDelegate', // Delegate (where to display the link to the add-on).
+                'delegate' => 'CoreQuestionDelegate',
                 'method' => 'mobile_get_imageselect',
+                // The template and JavaScript do not depend on the user, so
+                // the app can fetch them in advance for offline use.
                 'offlinefunctions' => [
-                    'mobile_get_imageselect' => [],// function in classes/output/mobile.php
-                ], // Function needs caching for offline.
+                    'mobile_get_imageselect' => [],
+                ],
                 'styles' => [
-                    'url' => '/question/type/imageselect/mobile/styles_app.css',
-                    'version' => '1.00'
-                ]
-            ]
+                    'url' => $CFG->wwwroot . '/question/type/imageselect/mobile/styles_app.css',
+                    'version' => '2.00',
+                ],
+            ],
         ],
         'lang' => [
-                    ['pluginname', 'qtype_imageselect'], // matching value in  lang/en/qtype_imageselect
+            ['pluginname', 'qtype_imageselect'],
         ],
-    ]
+    ],
 ];

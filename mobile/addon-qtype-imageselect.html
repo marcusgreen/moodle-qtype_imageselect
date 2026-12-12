@@ -1,9 +1,19 @@
-<section ion-list *ngIf="question.text || question.text === ''">
-    <ion-item text-wrap>
-        <p><core-format-text [component]="component" [componentId]="componentId" [text]="question.text"></core-format-text></p>
+<section class="qtype_imageselect addon-qtype-imageselect" [class.readonly]="question.readOnly"
+        *ngIf="question.text || question.text === ''">
+    <ion-item class="ion-text-wrap qtext">
+        <ion-label>
+            <core-format-text [component]="component" [componentId]="componentId" [text]="question.text"
+                [contextLevel]="contextLevel" [contextInstanceId]="contextInstanceId" [courseId]="courseId">
+            </core-format-text>
+        </ion-label>
     </ion-item>
-    <ion-input padding-left type="text" placeholder="{{ 'core.question.answer' | translate }}" 
-    [attr.name]="question.input.name" [value]="question.input.value" autocorrect="off" 
-    [disabled]="question.input.readOnly" [ngClass]="[question.input.correctClass]">
-    </ion-input>
+    <div class="imageselect-audio-wrapper" *ngIf="question.audio">
+        <core-format-text [component]="component" [componentId]="componentId" [text]="question.audio"
+            [contextLevel]="contextLevel" [contextInstanceId]="contextInstanceId" [courseId]="courseId">
+        </core-format-text>
+    </div>
+    <core-format-text [component]="component" [componentId]="componentId" [text]="question.choices"
+        [contextLevel]="contextLevel" [contextInstanceId]="contextInstanceId" [courseId]="courseId"
+        (afterRender)="questionRendered()">
+    </core-format-text>
 </section>
