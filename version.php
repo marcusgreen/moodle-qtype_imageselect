@@ -27,7 +27,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_imageselect';
-$plugin->version   = 2026121203;
+$plugin->version   = 2026121204;
 $plugin->requires  = 2012062504;
 
 $plugin->maturity  = MATURITY_ALPHA;

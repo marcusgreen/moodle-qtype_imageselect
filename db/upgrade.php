@@ -49,5 +49,16 @@ function xmldb_qtype_imageselect_upgrade($oldversion = 0) {
         upgrade_plugin_savepoint(true, 2026121100, 'qtype', 'imageselect');
     }
 
+    if ($oldversion < 2026121204) {
+        // Option to show the images in a different order for each attempt.
+        $table = new xmldb_table('question_imageselect');
+        $after = 'incorrectfeedbackformat';
+        $field = new xmldb_field('shuffleimages', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', $after);
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026121204, 'qtype', 'imageselect');
+    }
+
     return true;
 }

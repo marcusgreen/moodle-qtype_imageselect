@@ -57,6 +57,12 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
      */
     public $imagepenalty = 1.0;
 
+    /** @var bool whether to show the images in a different order for each attempt. */
+    public $shuffleimages = false;
+
+    /** @var int[]|null image numbers in display order for this attempt, or null for the natural order. */
+    protected $order = null;
+
     /** @var array answers keyed by id */
     public $answers = [];
 
@@ -97,12 +103,67 @@ class qtype_imageselect_question extends question_graded_automatically_with_coun
         return 'p' . $place;
     }
 
+    /**
+     * Start an attempt, picking the image order when the images are shuffled.
+     *
+     * The order is saved with the attempt, so it stays the same when the
+     * attempt is reloaded, checked or reviewed.
+     *
+     * @param question_attempt_step $step the first step of the attempt.
+     * @param int $variant which variant of the question to use.
+     */
     public function start_attempt(question_attempt_step $step, $variant) {
         parent::start_attempt($step, $variant);
+        if ($this->shuffleimages) {
+            $order = $this->get_natural_order();
+            shuffle($order);
+            $this->order = $order;
+            $step->set_qt_var('_order', implode(',', $order));
+        }
+    }
 
-        // TODO
-        /* there are 9 occurrances of this method defined in files called question.php a new install of Moodle
-        so you are probably going to have to define it */
+    /**
+     * Restore the image order saved when the attempt started.
+     *
+     * @param question_attempt_step $step the first step of the attempt.
+     */
+    public function apply_attempt_state(question_attempt_step $step) {
+        parent::apply_attempt_state($step);
+        $order = $step->get_qt_var('_order');
+        $this->order = $order ? array_map('intval', explode(',', $order)) : null;
+    }
+
+    /**
+     * The image numbers in their natural order.
+     *
+     * @return int[]
+     */
+    protected function get_natural_order(): array {
+        $order = array_map(fn($image) => (int) $image->no, array_values($this->images));
+        sort($order);
+        return $order;
+    }
+
+    /**
+     * The images in the order to show them in this attempt.
+     *
+     * @return stdClass[] the image records.
+     */
+    public function get_ordered_images(): array {
+        $images = [];
+        foreach ($this->images as $image) {
+            $images[(int) $image->no] = $image;
+        }
+        $ordered = [];
+        foreach ($this->order ?? $this->get_natural_order() as $no) {
+            if (isset($images[$no])) {
+                $ordered[] = $images[$no];
+                unset($images[$no]);
+            }
+        }
+        // Any image not in the saved order goes at the end.
+        ksort($images);
+        return array_merge($ordered, array_values($images));
     }
     /**
      * At runtime, decide if a word has been clicked on to select

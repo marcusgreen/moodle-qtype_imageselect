@@ -55,7 +55,7 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
         $response = $qa->get_last_qt_data();
 
         $tiles = '';
-        foreach ($question->images as $image) {
+        foreach ($question->get_ordered_images() as $image) {
             $selected = $question->is_image_selected($image->no, $response);
             $tiles .= $this->image_tile($qa, $image, $options, $selected);
         }

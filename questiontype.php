@@ -39,7 +39,7 @@ require_once($CFG->dirroot . '/question/type/imageselect/question.php');
 class qtype_imageselect extends question_type {
     // ties additional table fields to the database
     public function extra_question_fields() {
-        return array('question_imageselect', 'imagepenalty');
+        return ['question_imageselect', 'imagepenalty', 'shuffleimages'];
     }
 
     public function move_files($questionid, $oldcontextid, $newcontextid) {
@@ -224,6 +224,7 @@ class qtype_imageselect extends question_type {
         $question = $format->import_headers($data);
         $question->qtype = $this->name();
         $question->imagepenalty = $format->getpath($data, ['#', 'imagepenalty', 0, '#'], 1);
+        $question->shuffleimages = (int) $format->getpath($data, ['#', 'shuffleimages', 0, '#'], 0);
 
         $audioxml = $format->getpath($data, ['#', 'questionaudio', 0, '#', 'file'], []);
         if ($audioxml) {

@@ -280,5 +280,27 @@ final class questiontype_test extends \advanced_testcase {
             $DB->get_field('question_imageselect_images', 'feedback', ['id' => $images[1]->id])
         );
     }
+
+    public function test_shuffleimages_saved_and_exported(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $generator->create_question_category();
+        $plain = $generator->create_question('imageselect', 'animals', ['category' => $category->id]);
+        $shuffled = $generator->create_question('imageselect', 'animals', [
+            'category' => $category->id,
+            'shuffleimages' => 1,
+        ]);
+
+        // Off by default.
+        $this->assertEquals(0, $DB->get_field('question_imageselect', 'shuffleimages', ['questionid' => $plain->id]));
+        $this->assertEquals(1, \question_bank::load_question_data($shuffled->id)->options->shuffleimages);
+        $this->assertTrue((bool) \question_bank::load_question($shuffled->id)->shuffleimages);
+
+        $this->assertStringContainsString('<shuffleimages>1</shuffleimages>', $this->export_question($shuffled->id));
+        $this->assertStringContainsString('<shuffleimages>0</shuffleimages>', $this->export_question($plain->id));
+    }
 }
 

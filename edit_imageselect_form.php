@@ -200,6 +200,10 @@ class qtype_imageselect_edit_form extends question_edit_form {
 
         list($itemrepeatsatstart, ) = $this->get_image_item_repeats();
         $this->definition_selectable_images($mform, $itemrepeatsatstart);
+
+        $mform->addElement('advcheckbox', 'shuffleimages', get_string('shuffleimages', 'qtype_imageselect'));
+        $mform->addHelpButton('shuffleimages', 'shuffleimages', 'qtype_imageselect');
+        $mform->setDefault('shuffleimages', 0);
         $PAGE->requires->js_call_amd('qtype_imageselect/image_feedback', 'init', [$mform->getAttribute('id')]);
 
         $mform->removeelement('defaultmark');

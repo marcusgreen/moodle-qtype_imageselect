@@ -40,6 +40,7 @@ class backup_qtype_imageselect_plugin extends backup_qtype_plugin {
             'correctfeedback', 'correctfeedbackformat',
             'partiallycorrectfeedback', 'partiallycorrectfeedbackformat',
             'incorrectfeedback', 'incorrectfeedbackformat',
+            'shuffleimages',
         ]);
         $pluginwrapper->add_child($options);
 
