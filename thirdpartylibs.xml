@@ -8,4 +8,16 @@
     <license>MIT</license>
     <licenseversion></licenseversion>
   </library>
+  <library>
+    <location>amd/src/confetti/confetti.js</location>
+    <name>canvas-confetti</name>
+    <description>Confetti animation on a canvas, copied from local_confetti.</description>
+    <version>1.9</version>
+    <license>ISC</license>
+    <licenseversion></licenseversion>
+    <repository>https://github.com/catdad/canvas-confetti</repository>
+    <copyrights>
+      <copyright>Kiril Vatev</copyright>
+    </copyrights>
+  </library>
 </libraries>

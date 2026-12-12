@@ -38,6 +38,11 @@ require_once($CFG->dirroot . '/question/type/rendererbase.php');
  */
 class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
     /**
+     * Seconds after grading during which a right answer still throws confetti.
+     */
+    const CONFETTI_WINDOW = 30;
+
+    /**
      * Render the question text and the selectable images.
      *
      * @param question_attempt $qa the question attempt to display.
@@ -65,6 +70,8 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
             ['class' => 'imageselect-choices']
         );
 
+        $this->throw_confetti($qa, $options);
+
         $classes = 'qtype_imageselect';
         if ($options->readonly) {
             $classes .= ' readonly';
@@ -75,6 +82,32 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
                 $choices,
             $classes
         );
+    }
+
+    /**
+     * Throw confetti for a right answer, if the admin has it turned on.
+     *
+     * Only straight after the response is graded, so reviewing the attempt
+     * later does not throw it again.
+     *
+     * @param question_attempt $qa the question attempt to display.
+     * @param question_display_options $options controls what should and should not be displayed.
+     */
+    protected function throw_confetti(question_attempt $qa, question_display_options $options): void {
+        if (!$options->correctness || $qa->get_state() !== question_state::$gradedright) {
+            return;
+        }
+        if ($qa->get_last_step()->get_timecreated() < time() - self::CONFETTI_WINDOW) {
+            return;
+        }
+        $config = get_config('qtype_imageselect');
+        if (!($config->confetti ?? 1)) {
+            return;
+        }
+        $this->page->requires->js_call_amd('qtype_imageselect/confetti', 'init', [[
+            'preset' => $config->confettipreset ?? 'realistic',
+            'text' => $config->confettitext ?? '',
+        ]]);
     }
 
     /**

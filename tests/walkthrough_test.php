@@ -26,6 +26,7 @@ global $CFG;
 require_once($CFG->dirroot . '/question/engine/lib.php');
 require_once($CFG->dirroot . '/question/engine/tests/helpers.php');
 require_once($CFG->dirroot . '/question/type/imageselect/tests/helper.php');
+require_once($CFG->dirroot . '/question/type/imageselect/renderer.php');
 
 /**
  * Walkthrough tests for the imageselect question type.
@@ -293,5 +294,85 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $html = $this->quba->render_question($this->slot, $this->displayoptions);
         $this->assertStringContainsString('Feedback for image 2', $html);
         $this->assertStringNotContainsString('Feedback for image 1', $html);
+    }
+
+    /**
+     * Render the current question and return the JavaScript the page will run.
+     *
+     * @return string
+     */
+    protected function render_and_get_page_js(): string {
+        global $PAGE;
+        $PAGE->set_url('/question/type/imageselect/test.php');
+        $this->quba->render_question($this->slot, $this->displayoptions);
+        return $PAGE->requires->get_end_code();
+    }
+
+    /**
+     * A right answer throws confetti straight after it is checked.
+     */
+    public function test_confetti_thrown_for_right_answer(): void {
+        $this->resetAfterTest();
+        set_config('confettipreset', 'snow', 'qtype_imageselect');
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'on', '-submit' => 1]);
+        $this->check_current_state(question_state::$gradedright);
+
+        $js = $this->render_and_get_page_js();
+        $this->assertStringContainsString('qtype_imageselect/confetti', $js);
+        $this->assertStringContainsString('snow', $js);
+    }
+
+    /**
+     * No confetti before the answer is checked, or for a partly right answer.
+     */
+    public function test_no_confetti_unless_right(): void {
+        $this->resetAfterTest();
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'on']);
+        $this->assertStringNotContainsString('qtype_imageselect/confetti', $this->render_and_get_page_js());
+
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'off', '-submit' => 1]);
+        $this->check_current_state(question_state::$gradedpartial);
+        $this->assertStringNotContainsString('qtype_imageselect/confetti', $this->render_and_get_page_js());
+    }
+
+    /**
+     * No confetti when the admin turns it off.
+     */
+    public function test_no_confetti_when_turned_off(): void {
+        $this->resetAfterTest();
+        set_config('confetti', 0, 'qtype_imageselect');
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'on', '-submit' => 1]);
+
+        $this->assertStringNotContainsString('qtype_imageselect/confetti', $this->render_and_get_page_js());
+    }
+
+    /**
+     * Reviewing a right answer later does not throw confetti again.
+     */
+    public function test_no_confetti_when_reviewed_later(): void {
+        $this->resetAfterTest();
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'on', '-submit' => 1]);
+
+        $step = $this->quba->get_question_attempt($this->slot)->get_last_step();
+        $timecreated = new \ReflectionProperty(\question_attempt_step::class, 'timecreated');
+        $timecreated->setValue($step, time() - \qtype_imageselect_renderer::CONFETTI_WINDOW - 1);
+
+        $this->assertStringNotContainsString('qtype_imageselect/confetti', $this->render_and_get_page_js());
+    }
+
+    /**
+     * No confetti when correctness is not shown, for example with deferred feedback review options off.
+     */
+    public function test_no_confetti_when_correctness_hidden(): void {
+        $this->resetAfterTest();
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'on', '-submit' => 1]);
+        $this->displayoptions->correctness = question_display_options::HIDDEN;
+
+        $this->assertStringNotContainsString('qtype_imageselect/confetti', $this->render_and_get_page_js());
     }
 }
