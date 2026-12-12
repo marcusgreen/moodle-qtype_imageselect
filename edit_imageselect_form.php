@@ -45,6 +45,11 @@ class qtype_imageselect_edit_form extends question_edit_form {
      */
     const START_NUM_ITEMS = 2;
 
+    /**
+     * The longest per-image feedback, in characters. It is meant to be short.
+     */
+    const IMAGE_FEEDBACK_MAXLENGTH = 1000;
+
     public function data_preprocessing($question) {
         $imageids = []; // Drag no -> dragid.
         // Initialise file picker for images.
@@ -78,6 +83,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
                     $fileexists = self::file_uploaded($question->imageitem[$imageindex]);
                 }
                 $question->imagelabel[$imageindex] = $image->label;
+                $question->imagefeedback[$imageindex] = $image->feedback ?? '';
                 $question->fraction[$imageindex] = $image->fraction;
 
             }
@@ -195,6 +201,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
 
         list($itemrepeatsatstart, ) = $this->get_image_item_repeats();
         $this->definition_selectable_images($mform, $itemrepeatsatstart);
+        $PAGE->requires->js_call_amd('qtype_imageselect/image_feedback', 'init', [$mform->getAttribute('id')]);
 
         $mform->removeelement('defaultmark');
         $mform->removeelement('generalfeedback');
@@ -277,6 +284,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
     protected function selectable_image_repeated_options() {
         $repeatedoptions = [];
         $repeatedoptions['imagegroup']['default'] = '1';
+        $repeatedoptions['imagefeedback']['helpbutton'] = ['imagefeedback', 'qtype_imageselect'];
 
         return $repeatedoptions;
     }
@@ -300,16 +308,24 @@ class qtype_imageselect_edit_form extends question_edit_form {
 
          $selectableimageitem[] = $mform->createElement('singleimage', 'imageitem', "", null, $singleimageoptions);
 
-         $selectableimageitem[] = $mform->createElement('text', 'imagelabel', get_string('imagelabel', 'qtype_imageselect'),
-         ['size' => 30, 'class' => 'tweakcss draglabel']);
-         $mform->setType('imagelabel', PARAM_RAW); // These are validated manually.
-
-        $selectableimageitem[] = $mform->createElement('advcheckbox', 'fraction', ' ',
-        get_string('iscorrect', 'qtype_imageselect'));
-
-        // $selectableimageitem[] = $mform->createElement('text', 'fraction', 'Fraction ');
-        // get_string('iscorrect', 'qtype_imageselect'));
+        // The label and "Is correct" share one row to keep each slot short.
+        // The feedback toggle is added to this row by image_feedback.js.
+        $labelstring = get_string('imagelabel', 'qtype_imageselect');
+        $selectableimageitem[] = $mform->createElement('group', 'imagedetails', $labelstring, [
+            $mform->createElement('text', 'imagelabel', $labelstring, ['size' => 30, 'class' => 'tweakcss draglabel']),
+            $mform->createElement('advcheckbox', 'fraction', '', get_string('iscorrect', 'qtype_imageselect')),
+        ], ' ', false);
+        $mform->setType('imagelabel', PARAM_RAW); // These are validated manually.
         $mform->setType('fraction', PARAM_RAW);
+
+        // Collapsed by image_feedback.js until opened or filled in.
+        $feedbackstring = get_string('imagefeedback', 'qtype_imageselect');
+        $selectableimageitem[] = $mform->createElement('textarea', 'imagefeedback', $feedbackstring, [
+            'rows' => 2,
+            'class' => 'imageselect-feedbacktext',
+            'maxlength' => self::IMAGE_FEEDBACK_MAXLENGTH,
+        ]);
+        $mform->setType('imagefeedback', PARAM_RAW);
 
         return $selectableimageitem;
     }

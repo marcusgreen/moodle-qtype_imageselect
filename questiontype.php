@@ -104,6 +104,8 @@ class qtype_imageselect extends question_type {
             $image->no = $imageno + 1;
             $image->fraction = $formdata->fraction[$imageno];
             $image->label = $formdata->imagelabel[$imageno];
+            $image->feedback = trim($formdata->imagefeedback[$imageno] ?? '');
+            $image->feedbackformat = FORMAT_MOODLE;
                 $info = file_get_draft_area_info($formdata->imageitem[$imageno]);
             if ($info['filecount'] > 0 || ('' != trim($formdata->imagelabel[$imageno]))) {
                 $draftitemid = $formdata->imageitem[$imageno];
@@ -237,6 +239,8 @@ class qtype_imageselect extends question_type {
             $question->imageitem[$imageindex] = $format->import_files_as_draft($filexml) ?? file_get_unused_draft_itemid();
             $question->imagelabel[$imageindex] = $format->getpath($imagexml, ['#', 'text', 0, '#'], '', true);
             $question->fraction[$imageindex] = $format->getpath($imagexml, ['#', 'fraction', 0, '#'], 0);
+            $feedbackpath = ['#', 'feedback', 0, '#', 'text', 0, '#'];
+            $question->imagefeedback[$imageindex] = $format->getpath($imagexml, $feedbackpath, '', true);
         }
         ksort($question->imageitem);
         $question->noitems = count($question->imageitem);
@@ -273,6 +277,11 @@ class qtype_imageselect extends question_type {
             $output .= "      <no>{$image->no}</no>\n";
             $output .= $format->writetext($image->label, 3);
             $output .= "      <fraction>{$image->fraction}</fraction>\n";
+            if (trim($image->feedback ?? '') !== '') {
+                $output .= "      <feedback {$format->format($image->feedbackformat)}>\n";
+                $output .= $format->writetext($image->feedback, 4);
+                $output .= "      </feedback>\n";
+            }
             if ($imagefiles = $format->write_files($files)) {
                 $output .= "      {$imagefiles}";
             }

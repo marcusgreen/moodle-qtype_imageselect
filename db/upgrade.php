@@ -32,5 +32,22 @@ defined('MOODLE_INTERNAL') || die();
  * @param int $oldversion the version we are upgrading from.
  */
 function xmldb_qtype_imageselect_upgrade($oldversion = 0) {
+    global $DB;
+    $dbman = $DB->get_manager();
+
+    if ($oldversion < 2026121100) {
+        // Feedback shown under each image when it is selected.
+        $table = new xmldb_table('question_imageselect_images');
+        $field = new xmldb_field('feedback', XMLDB_TYPE_TEXT, null, null, null, null, null, 'fraction');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $field = new xmldb_field('feedbackformat', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'feedback');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026121100, 'qtype', 'imageselect');
+    }
+
     return true;
 }

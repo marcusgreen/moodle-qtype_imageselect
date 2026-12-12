@@ -57,5 +57,9 @@ Feature: Attempt and review imageselect questions
     Then image "Tall" in question "1" should be correct
     And image "Square" in question "2" should be incorrect
     And image "Tall" in question "2" should be missed
+    And I should see "Yes, it is three times taller than it is wide." in the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]" "xpath_element"
+    And I should not see "A square is as wide as it is tall." in the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[1]" "xpath_element"
+    And I should see "A square is as wide as it is tall." in the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[2]" "xpath_element"
+    And I should not see "Yes, it is three times taller than it is wide." in the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[2]" "xpath_element"
     And image "Tall" in question "1" should be disabled
     And the "(//div[contains(@class, 'que') and contains(@class, 'imageselect')])[2]//div[contains(@class, 'qtype_imageselect')]" "xpath_element" should meet accessibility standards with "best-practice" extra tests

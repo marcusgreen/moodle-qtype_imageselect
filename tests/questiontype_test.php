@@ -197,6 +197,7 @@ final class questiontype_test extends \advanced_testcase {
         $this->assertMatchesRegularExpression('~<questionaudio>\s*<file name="question.mp3" path="/" encoding="base64">~', $xml);
         $this->assertMatchesRegularExpression(
             '~<image>\s*<no>1</no>\s*<text>Square</text>\s*<fraction>0.0000000</fraction>\s*' .
+                '<feedback format="moodle_auto_format">\s*<text>A square is as wide as it is tall.</text>\s*</feedback>\s*' .
                 '<file name="square_600x600.jpg" path="/" encoding="base64">[^<]+</file>\s*</image>~',
             $xml
         );
@@ -254,4 +255,30 @@ final class questiontype_test extends \advanced_testcase {
             preg_replace('~<!-- question: \d+  -->~', '', $this->export_question($newid))
         );
     }
+
+    public function test_save_question_stores_image_feedback(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        [$question, $category] = $this->create_question_with_audio();
+        $images = array_values(\question_bank::load_question_data($question->id)->options->images);
+        $this->assertEquals('A square is as wide as it is tall.', $images[0]->feedback);
+        $this->assertEquals(FORMAT_MOODLE, $images[0]->feedbackformat);
+        $this->assertEquals('Yes, it is three times taller than it is wide.', $images[1]->feedback);
+
+        // Clearing a feedback box clears the stored feedback.
+        $formdata = (new \qtype_imageselect_test_helper())->get_imageselect_question_form_data_animals();
+        $formdata->id = $question->id;
+        $formdata->context = \context::instance_by_id($category->contextid);
+        $formdata->imagefeedback[0] = '  ';
+        \question_bank::get_qtype('imageselect')->save_question_options($formdata);
+
+        $this->assertSame('', $DB->get_field('question_imageselect_images', 'feedback', ['id' => $images[0]->id]));
+        $this->assertEquals(
+            'Yes, it is three times taller than it is wide.',
+            $DB->get_field('question_imageselect_images', 'feedback', ['id' => $images[1]->id])
+        );
+    }
 }
+

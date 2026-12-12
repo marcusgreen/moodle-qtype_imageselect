@@ -84,7 +84,7 @@ class restore_qtype_imageselect_plugin extends restore_qtype_plugin {
                 ['correctfeedback', 'partiallycorrectfeedback', 'incorrectfeedback'],
                 'question_imageselect'
             ),
-            new restore_decode_content('question_imageselect_images', ['label'], 'question_imageselect_images'),
+            new restore_decode_content('question_imageselect_images', ['label', 'feedback'], 'question_imageselect_images'),
         ];
     }
 

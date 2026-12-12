@@ -208,10 +208,30 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
         }
         $label .= $missedtag;
 
+        // The teacher's feedback for this image, once the response is checked.
+        $imagefeedback = '';
+        if ($options->feedback && $selected && trim($image->feedback ?? '') !== '') {
+            $feedbackid = $fieldname . '_feedback';
+            $checkbox['aria-describedby'] = $feedbackid;
+            $imagefeedback = html_writer::div(
+                $question->format_text(
+                    $image->feedback,
+                    $image->feedbackformat ?? FORMAT_MOODLE,
+                    $qa,
+                    'qtype_imageselect',
+                    'imagefeedback',
+                    $image->id
+                ),
+                'imageselect-imagefeedback',
+                ['id' => $feedbackid]
+            );
+        }
+
         return html_writer::div(
             $hidden .
                 html_writer::empty_tag('input', $checkbox) .
-                html_writer::tag('label', $label, ['for' => $fieldname, 'class' => 'imageselect-label']),
+                html_writer::tag('label', $label, ['for' => $fieldname, 'class' => 'imageselect-label']) .
+                $imagefeedback,
             implode(' ', $tileclasses)
         );
     }

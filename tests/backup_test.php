@@ -114,6 +114,10 @@ final class backup_test extends \restore_date_testcase {
         $this->assertCount(2, $images);
         $this->assertEquals(['Square', 'Tall'], array_column($images, 'label'));
         $this->assertEquals([0, 1], array_map('floatval', array_column($images, 'fraction')));
+        $this->assertEquals(
+            ['A square is as wide as it is tall.', 'Yes, it is three times taller than it is wide.'],
+            array_column($images, 'feedback')
+        );
         $contextid = $newquestion->contextid;
         $this->assertEquals(['square_600x600.jpg'], $this->get_filenames($contextid, 'selectableimage', $images[0]->id));
         $this->assertEquals(['tall_300x900.jpg'], $this->get_filenames($contextid, 'selectableimage', $images[1]->id));

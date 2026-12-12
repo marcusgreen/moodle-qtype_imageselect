@@ -242,4 +242,56 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         $html = $this->quba->render_question($this->slot, $this->displayoptions);
         $this->assertStringNotContainsString('imageselect-audio', $html);
     }
+
+    /**
+     * Per-image feedback shows under the selected images only, once the
+     * response is checked, and the checkbox is described by it.
+     */
+    public function test_deferred_feedback_shows_image_feedback_for_selected_images(): void {
+        $this->start_attempt_at_question($this->make_question(), 'deferredfeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'on', 'p3' => 'off']);
+        $this->check_current_output(
+            new \question_no_pattern_expectation('/imageselect-imagefeedback/')
+        );
+
+        $this->finish();
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringContainsString('Feedback for image 1', $html);
+        $this->assertStringContainsString('Feedback for image 2', $html);
+        $this->assertStringNotContainsString('Feedback for image 3', $html);
+
+        $fieldname = $this->quba->get_question_attempt($this->slot)->get_qt_field_name('p1');
+        $this->assertMatchesRegularExpression(
+            '~<input[^>]+id="' . preg_quote($fieldname, '~') . '"[^>]+aria-describedby="' .
+                preg_quote($fieldname, '~') . '_feedback"~',
+            $html
+        );
+        $this->assertStringContainsString('id="' . $fieldname . '_feedback"', $html);
+    }
+
+    /**
+     * Per-image feedback respects the "Specific feedback" review option.
+     */
+    public function test_image_feedback_hidden_when_feedback_off(): void {
+        $this->start_attempt_at_question($this->make_question(), 'deferredfeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'on', 'p3' => 'off']);
+        $this->finish();
+
+        $this->displayoptions->feedback = question_display_options::HIDDEN;
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringNotContainsString('imageselect-imagefeedback', $html);
+        $this->assertStringNotContainsString('aria-describedby', $html);
+    }
+
+    /**
+     * In immediate feedback, the image feedback shows straight after Check.
+     */
+    public function test_immediate_feedback_shows_image_feedback(): void {
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'off', 'p2' => 'on', 'p3' => 'off', '-submit' => 1]);
+
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringContainsString('Feedback for image 2', $html);
+        $this->assertStringNotContainsString('Feedback for image 1', $html);
+    }
 }

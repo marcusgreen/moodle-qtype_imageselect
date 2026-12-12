@@ -162,6 +162,26 @@
   background-color: var(--bs-success-bg-subtle);
 }
 
+/* The teacher's feedback for a selected image, under its tile. */
+.qtype_imageselect .imageselect-imagefeedback {
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-left: 3px solid var(--bs-secondary-border-subtle);
+  font-size: 0.875rem;
+}
+
+.qtype_imageselect .is-correct .imageselect-imagefeedback {
+  border-left-color: var(--bs-success);
+}
+
+.qtype_imageselect .is-incorrect .imageselect-imagefeedback {
+  border-left-color: var(--bs-danger);
+}
+
+.qtype_imageselect .imageselect-imagefeedback p:last-child {
+  margin-bottom: 0;
+}
+
 .imagehandler_wrapper .imagehandler {
   position: relative;
   min-height: 100%;
@@ -377,3 +397,30 @@
   outline: 2px dashed var(--bs-primary);
   outline-offset: 2px;
 }
+
+/* Edit form: the label, "Is correct" and the feedback toggle share a row,
+   and wrap on narrow screens. */
+[id^="fgroup_id_imagedetails_"] .felement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  row-gap: 0.25rem;
+}
+
+[id^="fgroup_id_imagedetails_"] .felement .form-check {
+  margin-bottom: 0;
+}
+
+.imageselect-feedbacktoggle {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.imageselect-feedbackrow .imageselect-feedbacktext {
+  width: 100%;
+  field-sizing: content;
+  min-height: 3.5rem;
+  max-height: 12rem;
+}
+

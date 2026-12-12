@@ -54,8 +54,10 @@ class qtype_imageselect_test_helper extends question_test_helper {
         global $CFG, $USER;
 
         $images = [
-            ['file' => 'square_600x600.jpg', 'label' => 'Square', 'fraction' => 0],
-            ['file' => 'tall_300x900.jpg', 'label' => 'Tall', 'fraction' => 1],
+            ['file' => 'square_600x600.jpg', 'label' => 'Square', 'fraction' => 0,
+                'feedback' => 'A square is as wide as it is tall.'],
+            ['file' => 'tall_300x900.jpg', 'label' => 'Tall', 'fraction' => 1,
+                'feedback' => 'Yes, it is three times taller than it is wide.'],
         ];
 
         $fromform = new stdClass();
@@ -68,6 +70,7 @@ class qtype_imageselect_test_helper extends question_test_helper {
         $fromform->imageitem = [];
         $fromform->imagelabel = [];
         $fromform->fraction = [];
+        $fromform->imagefeedback = [];
 
         $fs = get_file_storage();
         $usercontext = context_user::instance($USER->id);
@@ -84,6 +87,7 @@ class qtype_imageselect_test_helper extends question_test_helper {
             $fromform->imageitem[] = $draftitemid;
             $fromform->imagelabel[] = $image['label'];
             $fromform->fraction[] = $image['fraction'];
+            $fromform->imagefeedback[] = $image['feedback'];
         }
 
         test_question_maker::set_standard_combined_feedback_form_data($fromform);
@@ -161,6 +165,8 @@ class qtype_imageselect_test_helper extends question_test_helper {
                 'label' => 'Image ' . $no,
                 'labelformat' => FORMAT_HTML,
                 'fraction' => $fraction,
+                'feedback' => 'Feedback for image ' . $no,
+                'feedbackformat' => FORMAT_MOODLE,
             ];
         }
 

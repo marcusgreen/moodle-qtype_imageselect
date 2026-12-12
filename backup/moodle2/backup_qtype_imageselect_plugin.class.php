@@ -44,7 +44,9 @@ class backup_qtype_imageselect_plugin extends backup_qtype_plugin {
         $pluginwrapper->add_child($options);
 
         $images = new backup_nested_element('images');
-        $image = new backup_nested_element('image', ['id'], ['no', 'label', 'labelformat', 'fraction']);
+        $image = new backup_nested_element('image', ['id'], [
+            'no', 'label', 'labelformat', 'fraction', 'feedback', 'feedbackformat',
+        ]);
         $pluginwrapper->add_child($images);
         $images->add_child($image);
 
