@@ -22,24 +22,12 @@
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 defined('MOODLE_INTERNAL') || die();
-    $services = [
-      'image_update' => [
-          'functions' => ['qtype_imageselect_imageeditable_update_image'],
-          'requiredcapability' => '',
-          'restrictedusers' => 0,                                                                               // into the administration
-          'enabled' => 1,
-          'shortname' => 'update_image',
-          'downloadfiles' => 0,
-          'uploadfiles'  => 0
-      ],
-    ];
-    $functions = [
-      'qtype_imageselect_imageeditable_update_image' => [         //web service function name
-          'classname'   => 'imageeditable',  //class containing the external function OR namespaced class in classes/external/XXXX.php
-          'methodname'  => 'update_image',          //external function name
-          'description' => 'Update image.',    //human readable description of the web service function
-          'type'        => 'write',                  //database rights of the web service function (read, write)
-          'ajax' => true,        // is the service available to 'internal' ajax calls.
-          'capabilities' => '', // comma separated list of capabilities used by the function.
-      ],
-    ];
+$functions = [
+    // The image editor (classes/local/imageeditor).
+    'qtype_imageselect_imageeditor_update_image' => [
+        'classname' => \qtype_imageselect\local\imageeditor\external\update_image::class,
+        'description' => 'Save an edited image into the current user\'s draft area, for the image editor.',
+        'type' => 'write',
+        'ajax' => true,
+    ],
+];

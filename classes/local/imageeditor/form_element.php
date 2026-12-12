@@ -14,47 +14,52 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+namespace qtype_imageselect\local\imageeditor;
+
 defined('MOODLE_INTERNAL') || die();
 
 global $CFG;
-
 require_once($CFG->libdir . '/form/filepicker.php');
 
 /**
- * Single image type form element.
+ * The image editor form element: a file picker for one image, with crop,
+ * rotate, flip, undo and redo. Its value is a draft item id, as for
+ * filepicker. Register it with imageeditor::register_form_element().
  *
- * Creates a form element that allows changing a default
- * image to a user selected image, and allows resizing + cropping the image.
+ * Based on the single image element by Bas Brands.
  *
- * @package   core_form
- * @category  form
- * @copyright 2021 Bas Brands <bas@moodle.com>
- * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @package    qtype_imageselect
+ * @copyright  2021 Bas Brands <bas@moodle.com>, 2026 Marcus Green
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class MoodleQuickForm_singleimage extends MoodleQuickForm_filepicker {
-
-     /** @var array $_options single image default options. */
-    protected $_options = [
+class form_element extends \MoodleQuickForm_filepicker {
+    /** @var array $_options the editor's default options (the name is set by the parent class). */
+    protected $_options = [ // phpcs:ignore
         'currentimage' => '',
         'defaultimage' => '',
         'rounded' => false,
         'component' => 'user',
         'contextid' => '',
-        'filearea' => 'draft'
+        'filearea' => 'draft',
     ];
 
     /**
      * Constructor
      *
-     * @param string $elementname (optional) name of the singleimagefield
-     * @param string $elementlabel (optional) singleimage label
+     * @param string $elementname (optional) name of the image editor field
+     * @param string $elementlabel (optional) image editor label
      * @param array $attributes (optional) Either a typical HTML attribute string
      *              or an associative array
-     * @param array $options set of options to initalize singleimage
+     * @param array $options set of options for the image editor
      */
-    public function __construct($elementname=null, $elementlabel=null, $attributes=null, $options=null) {
+    public function __construct($elementname = null, $elementlabel = null, $attributes = null, $options = null) {
+        global $PAGE;
         parent::__construct($elementname, $elementlabel, $attributes, $options);
-        $this->_type = 'singleimage';
+        $this->_type = imageeditor::ELEMENT_TYPE;
+        // Forms are built before the page header, so the cropper styles can still be added here.
+        if (!$PAGE->requires->is_head_done()) {
+            $PAGE->requires->css(new \moodle_url('/' . self::get_plugin_path() . '/amd/src/imageeditor/cropper.css'));
+        }
     }
 
     /**
@@ -62,7 +67,7 @@ class MoodleQuickForm_singleimage extends MoodleQuickForm_filepicker {
      *
      * @return string
      */
-    public function toHtml(): string {
+    public function toHtml(): string { // phpcs:ignore
         global $OUTPUT;
 
         $id     = $this->_attributes['id'];
@@ -86,10 +91,20 @@ class MoodleQuickForm_singleimage extends MoodleQuickForm_filepicker {
             'contextid' => $this->_options['contextid'],
             'filearea' => $this->_options['filearea'],
             'draftitemid' => $draftitemid,
-            'formelements' => ['name' => $elname, 'id' => $id, 'value' => $draftitemid]
+            'formelements' => ['name' => $elname, 'id' => $id, 'value' => $draftitemid],
         ];
-        $editable = new \qtype_imageselect\output\image_editable($data);
-        return $OUTPUT->render($editable);
+        return $OUTPUT->render(new editor($data));
+    }
+
+    /**
+     * The path of the component that holds the editor, relative to the web root.
+     *
+     * @return string for example "question/type/imageselect".
+     */
+    protected static function get_plugin_path(): string {
+        global $CFG;
+        $dir = \core_component::get_component_directory(imageeditor::COMPONENT);
+        return ltrim(str_replace('\\', '/', substr($dir, strlen($CFG->dirroot))), '/');
     }
 
     /**
@@ -99,7 +114,7 @@ class MoodleQuickForm_singleimage extends MoodleQuickForm_filepicker {
      * @param bool $assoc specifies if returned array is associative
      * @return array
      */
-    public function exportValue(&$submitvalues, $assoc = false): ?array {
+    public function exportValue(&$submitvalues, $assoc = false): ?array { // phpcs:ignore
 
         $draftitemid = $this->_findValue($submitvalues);
         if (null === $draftitemid) {
@@ -115,7 +130,7 @@ class MoodleQuickForm_singleimage extends MoodleQuickForm_filepicker {
      * @param int $value Draft item id with the uploaded files.
      * @return string|null Validation error message or null.
      */
-    public function validateSubmitValue($value): ?string {
+    public function validateSubmitValue($value): ?string { // phpcs:ignore
 
         $draftfiles = file_get_drafarea_files($value);
 
@@ -126,5 +141,4 @@ class MoodleQuickForm_singleimage extends MoodleQuickForm_filepicker {
 
         return null;
     }
-
 }

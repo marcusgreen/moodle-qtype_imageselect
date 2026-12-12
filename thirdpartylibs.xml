@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <libraries>
   <library>
-    <location>amd/src/cropper.js</location>
+    <location>amd/src/imageeditor/cropper.js</location>
     <name>Cropper.js</name>
     <description>JavaScript image cropper supporting crop, rotate, scale and zoom.</description>
     <version>2.1.1</version>

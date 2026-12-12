@@ -21,7 +21,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 defined('MOODLE_INTERNAL') || die();
-MoodleQuickForm::registerElementType('singleimage', __DIR__."/singleimage.php", 'MoodleQuickForm_singleimage');
+\qtype_imageselect\local\imageeditor\imageeditor::register_form_element();
 
 /**
  * imageselect question editing form definition.
@@ -61,7 +61,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
                 $question->images[$imageindex] = [];
                 $imageids[$imageindex] = $image->id;
             }
-            // Initialise singleimage element for images.
+            // Initialise the image editor elements.
             list(, $imagerepeats) = $this->get_image_item_repeats();
             $draftitemids = optional_param_array('imageitem', [], PARAM_INT);
             for ($imageindex = 0; $imageindex < $imagerepeats; ++$imageindex) {
@@ -213,7 +213,6 @@ class qtype_imageselect_edit_form extends question_edit_form {
 
     protected function definition_inner($mform) {
         global $PAGE;
-        $PAGE->requires->css('/question/type/imageselect/amd/src/cropper.css');
 
         $mform->removeelement('questiontext');
         $mform->addElement('editor', 'questiontext', get_string('questiontext', 'question'), ['rows' => 5],
@@ -342,7 +341,13 @@ class qtype_imageselect_edit_form extends question_edit_form {
          $selectableimageitem[] = $mform->createElement('group', 'images',
          get_string('selectableitemheader', 'qtype_imageselect', '{no}'));
 
-         $selectableimageitem[] = $mform->createElement('singleimage', 'imageitem', "", null, $singleimageoptions);
+         $selectableimageitem[] = $mform->createElement(
+             \qtype_imageselect\local\imageeditor\imageeditor::ELEMENT_TYPE,
+             'imageitem',
+             '',
+             null,
+             $singleimageoptions
+         );
 
         // The label and "Is correct" share one row to keep each slot short.
         // The feedback toggle is added to this row by image_feedback.js.

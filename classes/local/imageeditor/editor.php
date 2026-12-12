@@ -14,29 +14,19 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-namespace qtype_imageselect\output;
-
-use templatable;
-use renderable;
+namespace qtype_imageselect\local\imageeditor;
 
 /**
- * Class allowing to quick edit an image
+ * The image editor's HTML, for the form element. Display with
+ * $OUTPUT->render(new editor($data)).
  *
- * This class is used for editing an image. To display call:
- * echo $OUTPUT->render($element);
- * or
- * echo $OUTPUT->render_from_template('qtype_imageselect/image_editable', $element->export_for_template($OUTPUT));
+ * Based on the image editable output by Bas Brands.
  *
- *
- * @package    core
- * @category   output
- * @copyright  2021 Bas Brands
+ * @package    qtype_imageselect
+ * @copyright  2021 Bas Brands, 2026 Marcus Green
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-
-
-class image_editable implements templatable, renderable {
-
+class editor implements \core\output\named_templatable, \renderable {
     /**
      * @var string current image displayed as background image.
      */
@@ -100,7 +90,7 @@ class image_editable implements templatable, renderable {
     }
 
     /**
-     * Export this data so it can be used as the context for a mustache template (qtype_imageselect/image_editable).
+     * Export this data so it can be used as the context for a mustache template (qtype_imageselect/imageeditor/editor).
      *
      * @param renderer_base $output typically, the renderer that's calling this function
      * @return array data context for a mustache template
@@ -148,18 +138,18 @@ class image_editable implements templatable, renderable {
             'size' => $this->size,
             'maxbytes' => get_max_upload_file_size(),
             'draftitemid' => $this->draftitemid,
-            'formelements' => $this->formelements
+            'formelements' => $this->formelements,
         ];
         return $data;
     }
 
     /**
-     * Renders this element
+     * The template for this renderable, used by $OUTPUT->render().
      *
-     * @param \renderer_base $output typically, the renderer that's calling this function
+     * @param \renderer_base $renderer
      * @return string
      */
-    public function render(\renderer_base $output): string {
-        return $output->render_from_template('qtype_imageselect/image_editable', $this->export_for_template($output));
+    public function get_template_name(\renderer_base $renderer): string {
+        return imageeditor::COMPONENT . '/imageeditor/editor';
     }
 }

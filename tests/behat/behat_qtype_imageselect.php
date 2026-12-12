@@ -36,6 +36,8 @@ use Behat\Mink\Exception\ExpectationException;
  * Image slots are numbered from 1, in the order they appear on the form.
  */
 class behat_qtype_imageselect extends behat_base {
+    // Image editor steps (classes/local/imageeditor). Keep together so they can be moved with it.
+
     /**
      * Get the fieldset that holds the editor for an image slot.
      *
@@ -204,6 +206,8 @@ class behat_qtype_imageselect extends behat_base {
             new ExpectationException("Image slot {$slot} should {$not}be in crop mode", $this->getSession())
         );
     }
+
+    // End of image editor steps.
 
     /**
      * Get the tile for a labelled image in the Nth imageselect question on the page.

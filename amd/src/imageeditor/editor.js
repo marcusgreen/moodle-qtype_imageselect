@@ -19,7 +19,7 @@
  */
 
  import Ajax from 'core/ajax';
- import Cropper from 'qtype_imageselect/cropper';
+ import Cropper from 'qtype_imageselect/imageeditor/cropper';
  import {get_string as getString} from 'core/str';
  import Templates from 'core/templates';
  import Notification from 'core/notification';
@@ -80,7 +80,13 @@
   * revert or delete). The editor handles it so it can reset the image
   * transform and start a new edit history.
   */
- const imageChangedEvent = 'qtype_imageselect:imagechanged';
+ /**
+  * The component that holds the editor. Change this, and COMPONENT in
+  * classes/local/imageeditor/imageeditor.php, if the editor is moved.
+  */
+ const COMPONENT = 'qtype_imageselect';
+
+ const imageChangedEvent = COMPONENT + ':imagechanged';
 
  /**
   * Number of edits that can be undone.
@@ -285,7 +291,7 @@
   */
  const updateImage = args => {
      const request = {
-         methodname: 'qtype_imageselect_imageeditable_update_image',
+         methodname: COMPONENT + '_imageeditor_update_image',
          args: args
      };
 
@@ -417,7 +423,7 @@
          img.setAttribute('src', filedata);
          img.addEventListener('load', () => {
              if (img.naturalWidth < 512) {
-                 getString('resolutionlow', 'qtype_imageselect').done(message => {
+                 getString('imageeditor_resolutionlow', COMPONENT).done(message => {
                      showImageAlert(imageHandler, message);
                  });
              }
