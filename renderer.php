@@ -38,9 +38,10 @@ require_once($CFG->dirroot . '/question/type/rendererbase.php');
  */
 class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
     /**
-     * Seconds after grading during which a right answer still throws confetti.
+     * Seconds after grading during which the response counts as just marked,
+     * so confetti and the marking motion are shown. Reviewing later is quiet.
      */
-    const CONFETTI_WINDOW = 30;
+    const JUST_MARKED_WINDOW = 30;
 
     /**
      * Render the question text and the selectable images.
@@ -70,11 +71,18 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
             ['class' => 'imageselect-choices']
         );
 
-        $this->throw_confetti($qa, $options);
+        $justmarked = $this->is_just_marked($qa, $options);
+        if ($justmarked) {
+            $this->throw_confetti($qa);
+        }
 
         $classes = 'qtype_imageselect';
         if ($options->readonly) {
             $classes .= ' readonly';
+        }
+        if ($justmarked) {
+            // Right images bounce and wrong ones shake, once (see styles.css).
+            $classes .= ' imageselect-justmarked';
         }
         return html_writer::div(
             html_writer::div($question->format_questiontext($qa), 'qtext') .
@@ -85,19 +93,28 @@ class qtype_imageselect_renderer extends qtype_with_combined_feedback_renderer {
     }
 
     /**
-     * Throw confetti for a right answer, if the admin has it turned on.
+     * Whether the response has just been marked and the marks are shown.
      *
-     * Only straight after the response is graded, so reviewing the attempt
-     * later does not throw it again.
+     * True straight after Check or Submit, not when the attempt is reviewed
+     * later, so the celebration and motion happen once.
      *
      * @param question_attempt $qa the question attempt to display.
      * @param question_display_options $options controls what should and should not be displayed.
+     * @return bool
      */
-    protected function throw_confetti(question_attempt $qa, question_display_options $options): void {
-        if (!$options->correctness || $qa->get_state() !== question_state::$gradedright) {
-            return;
-        }
-        if ($qa->get_last_step()->get_timecreated() < time() - self::CONFETTI_WINDOW) {
+    protected function is_just_marked(question_attempt $qa, question_display_options $options): bool {
+        return $options->correctness
+            && $qa->get_state()->is_graded()
+            && $qa->get_last_step()->get_timecreated() >= time() - self::JUST_MARKED_WINDOW;
+    }
+
+    /**
+     * Throw confetti for a right answer, if the admin has it turned on.
+     *
+     * @param question_attempt $qa the question attempt, just marked.
+     */
+    protected function throw_confetti(question_attempt $qa): void {
+        if ($qa->get_state() !== question_state::$gradedright) {
             return;
         }
         $config = get_config('qtype_imageselect');

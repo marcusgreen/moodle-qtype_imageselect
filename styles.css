@@ -191,6 +191,45 @@
   background-color: var(--bs-danger-bg-subtle);
 }
 
+/* Straight after marking, right images bounce and wrong ones shake, once.
+   Only for users who have not asked for reduced motion. */
+@keyframes imageselect-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-8px);
+  }
+  55% {
+    transform: translateY(0);
+  }
+  75% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes imageselect-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-5px);
+  }
+  40%, 80% {
+    transform: translateX(5px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qtype_imageselect.imageselect-justmarked .is-correct .imageselect-frame {
+    animation: imageselect-bounce 0.7s ease-out 0.1s 1;
+  }
+
+  .qtype_imageselect.imageselect-justmarked .is-incorrect .imageselect-frame {
+    animation: imageselect-shake 0.5s ease-in-out 0.1s 1;
+  }
+}
+
 /* A correct image the student did not select (shown with "Right answer"). */
 .qtype_imageselect .is-missed .imageselect-frame {
   border: 2px dashed var(--bs-success);

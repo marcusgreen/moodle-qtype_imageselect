@@ -359,7 +359,7 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
 
         $step = $this->quba->get_question_attempt($this->slot)->get_last_step();
         $timecreated = new \ReflectionProperty(\question_attempt_step::class, 'timecreated');
-        $timecreated->setValue($step, time() - \qtype_imageselect_renderer::CONFETTI_WINDOW - 1);
+        $timecreated->setValue($step, time() - \qtype_imageselect_renderer::JUST_MARKED_WINDOW - 1);
 
         $this->assertStringNotContainsString('qtype_imageselect/confetti', $this->render_and_get_page_js());
     }
@@ -392,5 +392,39 @@ final class walkthrough_test extends \qbehaviour_walkthrough_test_base {
         set_config('showselectedtext', 1, 'qtype_imageselect');
         $html = $this->quba->render_question($this->slot, $this->displayoptions);
         $this->assertStringContainsString('<span class="imageselect-selectedtext">Selected</span>', $html);
+    }
+
+    /**
+     * Right and wrong images move once, straight after the response is marked.
+     */
+    public function test_marking_motion_after_check(): void {
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'off', 'p3' => 'on']);
+        $this->check_current_output(new \question_no_pattern_expectation('/imageselect-justmarked/'));
+
+        // Not only right answers move: here the right tile bounces and the wrong one shakes.
+        $this->process_submission(['p1' => 'on', 'p2' => 'on', 'p3' => 'off', '-submit' => 1]);
+        $this->assertTrue($this->quba->get_question_state($this->slot)->is_graded());
+        $html = $this->quba->render_question($this->slot, $this->displayoptions);
+        $this->assertStringContainsString('qtype_imageselect readonly imageselect-justmarked', $html);
+        $this->assertStringContainsString('imageselect-tile is-correct', $html);
+        $this->assertStringContainsString('imageselect-tile is-incorrect', $html);
+    }
+
+    /**
+     * No motion when the attempt is reviewed later, or when marks are hidden.
+     */
+    public function test_no_marking_motion_later_or_when_hidden(): void {
+        $this->start_attempt_at_question($this->make_question(), 'immediatefeedback', 1);
+        $this->process_submission(['p1' => 'on', 'p2' => 'on', 'p3' => 'off', '-submit' => 1]);
+
+        $this->displayoptions->correctness = question_display_options::HIDDEN;
+        $this->check_current_output(new \question_no_pattern_expectation('/imageselect-justmarked/'));
+
+        $this->displayoptions->correctness = question_display_options::VISIBLE;
+        $step = $this->quba->get_question_attempt($this->slot)->get_last_step();
+        $timecreated = new \ReflectionProperty(\question_attempt_step::class, 'timecreated');
+        $timecreated->setValue($step, time() - \qtype_imageselect_renderer::JUST_MARKED_WINDOW - 1);
+        $this->check_current_output(new \question_no_pattern_expectation('/imageselect-justmarked/'));
     }
 }

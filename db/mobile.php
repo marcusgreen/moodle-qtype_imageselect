@@ -41,7 +41,7 @@ $addons = [
                 ],
                 'styles' => [
                     'url' => $CFG->wwwroot . '/question/type/imageselect/mobile/styles_app.css',
-                    'version' => '2.00',
+                    'version' => '2.01',
                 ],
             ],
         ],
