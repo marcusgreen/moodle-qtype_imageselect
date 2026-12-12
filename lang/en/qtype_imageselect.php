@@ -102,9 +102,9 @@ $string['imagefeedbackpenalty'] = 'Feedback and penalty';
 $string['imagefeedbackright'] = 'Why this image is right';
 $string['imagefeedbackwrong'] = 'Why this image is wrong';
 $string['imagelabel'] = 'Image label';
-$string['imagepenalty'] = 'Penalty';
-$string['imagepenalty_help'] = 'Penalty help';
-$string['imagepenalty_setting'] = 'Imagepenalty setting';
+$string['imagepenalty'] = 'Penalty for each wrong image';
+$string['imagepenalty_help'] = 'How much is taken off for each wrong image a student chooses, as a share of one right image. At 100%, one wrong image cancels out one right image; at 0%, wrong images cost nothing. A wrong image can have its own penalty instead, under "Feedback and penalty" on its row.';
+$string['imagepenalty_setting'] = 'The penalty for each wrong image chosen, used for new questions.';
 $string['imagepenaltyitem'] = 'Penalty if chosen';
 $string['imagepenaltyitem_help'] = 'How much is taken off when a student chooses this wrong image, as a share of one right image. Use it when some wrong answers are worse than others. Leave it as "Same as the question" to use the question\'s penalty for wrong images.';
 $string['imagepenaltyquestion'] = 'Same as the question';
@@ -113,18 +113,13 @@ $string['imagestochoose'] = 'Images to choose from';
 $string['iscorrect'] = 'Is correct response';
 $string['markonecorrect'] = 'At least one image must be marked as a correct response';
 $string['numimagestoadd'] = 'Number of images to add';
-$string['penalty'] = 'Penalty';
+$string['penalty'] = 'Default penalty for each wrong image';
 $string['pluginname'] = 'Imageselect';
-$string['pluginname_help'] = 'Create a cloze question type with embedded response fields in the question text to enter a numeric
-or text value or select a value from a number of options.';
+$string['pluginname_help'] = 'Students choose all the right images from a set of images. Each image can have a label and its own feedback.';
 $string['pluginname_link'] = 'question/type/imageselect';
-$string['pluginnameadding'] = 'Adding a imageselect question';
-$string['pluginnameediting'] = 'Editing a imageselect question';
-$string['pluginnamesummary'] = 'A imageselect question type which allows the embedding of the response fields for various available
-sub questions in the question text.
-
-So the student can enter a numeric or short text answer or choose an answer or answer(s) from
- using a select box, check boxes or radio boxes.';
+$string['pluginnameadding'] = 'Adding an imageselect question';
+$string['pluginnameediting'] = 'Editing an imageselect question';
+$string['pluginnamesummary'] = 'Students choose all the right images from a set of images. Also suits young learners who cannot read yet.';
 $string['questionaudio'] = 'Question audio';
 $string['questionaudio_help'] = 'Optional. An audio file, for example the question read aloud, that plays under the question text.
 
@@ -132,7 +127,7 @@ If you do not have an audio file, you can record one with the "Record audio" but
 $string['questionaudiodownload'] = 'Download the question audio';
 $string['questionaudiolabel'] = 'Question audio';
 $string['questiontext'] = 'Question text';
-$string['questiontext_help'] = 'Help for the questiontext field';
+$string['questiontext_help'] = 'The question or instruction shown above the images, for example "Which of these animals live in the sea? Tap all the right pictures." Say how many images to choose if it helps, such as "Choose two". For students who cannot read yet, keep it short and add question audio so it can be listened to.';
 $string['selectableitemheader'] = 'Selectable image {$a}';
 $string['selected'] = 'Selected';
 $string['showselectedtext'] = 'Show "Selected" on chosen images';
