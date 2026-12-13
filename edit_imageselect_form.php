@@ -424,7 +424,12 @@ class qtype_imageselect_edit_form extends question_edit_form {
         // The feedback toggle is added to this row by image_feedback.js.
         $labelstring = get_string('imagelabel', 'qtype_imageselect');
         $selectableimageitem[] = $mform->createElement('group', 'imagedetails', $labelstring, [
-            $mform->createElement('text', 'imagelabel', $labelstring, ['size' => 30, 'class' => 'tweakcss draglabel']),
+            // No label of its own: the row is already labelled "Image label".
+            $mform->createElement('text', 'imagelabel', '', [
+                'size' => 30,
+                'class' => 'tweakcss draglabel',
+                'aria-label' => $labelstring,
+            ]),
             $mform->createElement('advcheckbox', 'fraction', '', get_string('iscorrect', 'qtype_imageselect')),
         ], ' ', false);
         $mform->setType('imagelabel', PARAM_RAW); // These are validated manually.
