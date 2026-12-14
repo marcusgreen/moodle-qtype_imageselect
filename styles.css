@@ -449,3 +449,9 @@
   max-height: 12rem;
 }
 
+
+/* A speak button from filter_readaloud, moved out of the label: centred under the caption. */
+.qtype_imageselect .imageselect-tile > .filter-readaloud-button {
+  display: block;
+  margin: -0.25rem auto 0;
+}
