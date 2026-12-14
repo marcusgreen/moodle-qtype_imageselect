@@ -27,7 +27,7 @@ Feature: Generating images with AI in the imageselect question form
   Scenario: With no AI provider, only admins are told why there is no AI row
     Given the following config values are set as admin:
       | config          | value | plugin            |
-      | aigenerateimage | 1     | qtype_imageselect |
+      | aigenerateimage | 1     | local_imageeditor |
     When I am on the "Animals" "core_question > edit" page logged in as "admin"
     Then I should see "no AI provider is enabled for image generation"
     And I should see "Only site administrators see this."

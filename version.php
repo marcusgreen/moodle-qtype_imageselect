@@ -27,7 +27,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'qtype_imageselect';
-$plugin->version   = 2026121208;
+$plugin->version   = 2026121400;
 $plugin->requires  = 2012062504;
 
 $plugin->maturity  = MATURITY_ALPHA;
+
+// The image editor in the question form.
+$plugin->dependencies = [
+    'local_imageeditor' => 2026121400,
+];

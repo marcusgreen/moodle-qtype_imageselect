@@ -21,7 +21,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 defined('MOODLE_INTERNAL') || die();
-\qtype_imageselect\local\imageeditor\imageeditor::register_form_element();
+\local_imageeditor\imageeditor::register_form_element();
 
 /**
  * imageselect question editing form definition.
@@ -314,14 +314,14 @@ class qtype_imageselect_edit_form extends question_edit_form {
      */
     protected function definition_ai_image($mform, int $imagerepeats): void {
         global $PAGE;
-        $imageeditor = \qtype_imageselect\local\imageeditor\imageeditor::class;
+        $imageeditor = \local_imageeditor\imageeditor::class;
         $status = $imageeditor::get_ai_status($this->context);
         if (!$status->available) {
             // Tell site admins why the row is missing, unless they turned it off.
             if (is_siteadmin() && $status->reason && $status->reason !== $imageeditor::AI_SETTING_OFF) {
                 $url = new \moodle_url('/admin/settings.php', ['section' => 'aiprovider']);
                 $link = \html_writer::link($url, get_string('aiproviders', 'core_ai'));
-                $message = $status->message ?? get_string('imageeditor_aistatus_' . $status->reason, 'qtype_imageselect', $link);
+                $message = $status->message ?? get_string('aistatus_' . $status->reason, 'local_imageeditor', $link);
                 $message .= ' ' . get_string('aistatusadminonly', 'qtype_imageselect');
                 $label = get_string('aiimage', 'qtype_imageselect');
                 $mform->addElement('static', 'aiimagestatus', $label, \html_writer::div($message, 'text-muted'));
@@ -356,14 +356,14 @@ class qtype_imageselect_edit_form extends question_edit_form {
         if ($status->disabled) {
             $mform->addElement('static', 'aiimagelimit', '', \html_writer::div(format_string($status->disabled), 'text-danger'));
         }
-        $backend = \qtype_imageselect\local\imageeditor\ai\backend::get();
-        if ($backend instanceof \qtype_imageselect\local\imageeditor\ai\local_ai_manager) {
+        $backend = \local_imageeditor\ai\backend::get();
+        if ($backend instanceof \local_imageeditor\ai\local_ai_manager) {
             // The data sharing notice and quota of local_ai_manager, as in qtype_aitext and assignfeedback_aif.
             global $USER;
             $widgets = \html_writer::div('', '', ['data-qtype-imageselect' => 'aiinfobox']) .
                 \html_writer::div('', '', ['data-qtype-imageselect' => 'aiquota']);
             $mform->addElement('static', 'aiimageinfo', '', $widgets);
-            $infobox = ['qtype_imageselect', $USER->id, '[data-qtype-imageselect="aiinfobox"]', ['imggen']];
+            $infobox = [\local_imageeditor\imageeditor::COMPONENT, $USER->id, '[data-qtype-imageselect="aiinfobox"]', ['imggen']];
             $PAGE->requires->js_call_amd('local_ai_manager/infobox', 'renderInfoBox', $infobox);
             $quota = ['[data-qtype-imageselect="aiquota"]', ['imggen']];
             $PAGE->requires->js_call_amd('local_ai_manager/userquota', 'renderUserQuota', $quota);
@@ -371,7 +371,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
         $PAGE->requires->js_call_amd('qtype_imageselect/ai_image', 'init', [
             $mform->getAttribute('id'),
             $this->context->id,
-            \qtype_imageselect\local\imageeditor\ai\backend::get()->get_name(),
+            \local_imageeditor\ai\backend::get()->get_name(),
         ]);
     }
 
@@ -413,7 +413,7 @@ class qtype_imageselect_edit_form extends question_edit_form {
          get_string('selectableitemheader', 'qtype_imageselect', '{no}'));
 
          $selectableimageitem[] = $mform->createElement(
-             \qtype_imageselect\local\imageeditor\imageeditor::ELEMENT_TYPE,
+             \local_imageeditor\imageeditor::ELEMENT_TYPE,
              'imageitem',
              '',
              null,

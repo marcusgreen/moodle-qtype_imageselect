@@ -25,7 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
-    // Generate images with the site's AI providers in the image editor.
+    // No longer used: replaced by local/imageeditor:generateimage, which copies its
+    // permissions on install. Kept for one release so the copy can be made; remove after.
     'qtype/imageselect:generateimage' => [
         'riskbitmask' => RISK_SPAM,
         'captype' => 'write',

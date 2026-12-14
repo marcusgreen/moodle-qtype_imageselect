@@ -47,32 +47,16 @@ if ($ADMIN->fulltree) {
         0
     ));
 
-    // Image generation with the site's AI providers, in the edit form.
+    // Image generation with AI is set up in local_imageeditor, which holds the image editor.
+    $editorsettings = html_writer::link(
+        new moodle_url('/admin/settings.php', ['section' => 'local_imageeditor']),
+        get_string('pluginname', 'local_imageeditor')
+    );
     $settings->add(new admin_setting_heading(
         'qtype_imageselect/aiheading',
         new lang_string('aiheading', 'qtype_imageselect'),
-        new lang_string('aiheading_desc', 'qtype_imageselect')
+        new lang_string('aiheading_desc', 'qtype_imageselect', $editorsettings)
     ));
-    $settings->add(new admin_setting_configcheckbox(
-        'qtype_imageselect/aigenerateimage',
-        new lang_string('aigenerateimage', 'qtype_imageselect'),
-        new lang_string('aigenerateimage_desc', 'qtype_imageselect'),
-        0
-    ));
-    // The AI system, as in qtype_aitext and assignfeedback_aif. Ones not installed are marked.
-    $backends = [];
-    foreach (\qtype_imageselect\local\imageeditor\ai\backend::BACKENDS as $name => $class) {
-        $label = get_string('aibackend_' . $name, 'qtype_imageselect');
-        $backends[$name] = $class::is_installed() ? $label : get_string('aibackendnotinstalled', 'qtype_imageselect', $label);
-    }
-    $settings->add(new admin_setting_configselect(
-        'qtype_imageselect/aibackend',
-        new lang_string('aibackend', 'qtype_imageselect'),
-        new lang_string('aibackend_desc', 'qtype_imageselect'),
-        \qtype_imageselect\local\imageeditor\ai\backend::DEFAULT,
-        $backends
-    ));
-    $settings->hide_if('qtype_imageselect/aibackend', 'qtype_imageselect/aigenerateimage');
 
     // Confetti for a correct answer, with the presets from local_confetti.
     $settings->add(new admin_setting_heading(

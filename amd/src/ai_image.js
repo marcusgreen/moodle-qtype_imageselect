@@ -34,7 +34,7 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Policy from 'core_ai/policy';
 import PolicyModal from 'core_ai/policymodal';
-import {showSavedImage} from 'qtype_imageselect/imageeditor/editor';
+import {showSavedImage} from 'local_imageeditor/editor';
 
 /**
  * The image editor in a slot.
@@ -86,7 +86,7 @@ export const init = (formid, contextid, backend) => {
         button.textContent = await getString('aigenerating', 'qtype_imageselect');
         try {
             const result = await fetchMany([{
-                methodname: 'qtype_imageselect_imageeditor_generate_image',
+                methodname: 'local_imageeditor_generate_image',
                 args: {
                     contextid: contextid,
                     prompttext: prompt.value,

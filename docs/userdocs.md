@@ -64,7 +64,7 @@ Edited images are marked as unsaved until you save them, and are kept with the q
 
 ### Generating images with AI
 
-If your administrator has turned on AI images (see [site settings](#for-administrators-site-settings)) and you have the `qtype/imageselect:generateimage` capability, the form has a **Generate an image with AI** row.
+If your administrator has turned on AI images (see [site settings](#for-administrators-site-settings)) and you have the `local/imageeditor:generateimage` capability, the form has a **Generate an image with AI** row.
 
 ![Describing an image to generate](images/ai-generate.png)
 
@@ -125,18 +125,25 @@ Go to *Site administration > Plugins > Question types > Imageselect*.
 |---|---|
 | Default penalty for each wrong image | The penalty used for new questions. Teachers can change it on each question. |
 | Show "Selected" on chosen images | Adds the word "Selected" next to the box on each chosen image, for students who can read. The box fills with a dot either way. |
-| Generate images with AI | Lets teachers generate images in the question form. Off by default. |
-| AI system for images | **Core AI subsystem** uses the AI providers in *Site administration > General > AI*; a provider that supports the *Generate image* action must be enabled. **Local AI manager** ([local_ai_manager](https://github.com/mebis-lp/moodle-local_ai_manager)) uses its *Image generation* purpose, with its own tenants, quotas and limits. |
 | Throw confetti | Throws confetti once when a student gets a question right, straight after the answer is checked. Not shown to students whose device asks for reduced motion. |
 | Confetti preset | The style of the confetti: Realistic, Fireworks, School pride, Snow, Emoji or Text. |
 | Confetti text | The text or emoji thrown with the Text preset, for example ⭐ or *Well done!* |
 | Preview confetti | Shows the confetti with the chosen preset and text before you save. |
 
+### Generating images with AI
+
+The image editor comes from the plugin `local_imageeditor`, and so do its AI settings. Go to *Site administration > Plugins > Local plugins > Image editor*.
+
+| Setting | What it does |
+|---|---|
+| Generate images with AI | Lets teachers generate images in the question form. Off by default. |
+| AI system for images | **Core AI subsystem** uses the AI providers in *Site administration > General > AI*; a provider that supports the *Generate image* action must be enabled. **Local AI manager** ([local_ai_manager](https://github.com/mebis-lp/moodle-local_ai_manager)) uses its *Image generation* purpose, with its own tenants, quotas and limits. |
+
 ### Capabilities
 
 | Capability | Default roles | Allows |
 |---|---|---|
-| `qtype/imageselect:generateimage` | Editing teacher, Manager | Generating images with AI in the question form. |
+| `local/imageeditor:generateimage` | Editing teacher, Manager | Generating images with AI in the question form. |
 
 ## Moodle app
 

@@ -17,6 +17,7 @@ User documentation, with screenshots: [docs/userdocs.md](docs/userdocs.md)
 ## Requirements
 
 - Moodle 4.5 or later.
+- [`local_imageeditor`](https://github.com/marcusgreen/moodle-local_imageeditor), which provides the image editor in the edit form.
 - Optional: an AI provider that can generate images, if you want to create images with AI in the edit form (see [AI image generation](#ai-image-generation)).
 
 ## How it works
@@ -36,7 +37,7 @@ In the attempt, images are shown as accessible checkbox tiles. Students select e
 
 ### Image editor
 
-The edit form includes a built-in image editor for each image slot:
+Each image slot in the edit form has an image editor, from [`local_imageeditor`](https://github.com/marcusgreen/moodle-local_imageeditor):
 
 - Drag and drop or upload images.
 - Crop, rotate and flip.
@@ -44,7 +45,7 @@ The edit form includes a built-in image editor for each image slot:
 
 ## AI image generation
 
-Teachers can generate an image from a text prompt straight into a chosen image slot. This is off by default. To enable it, go to *Site administration > Plugins > Question types > Imageselect* and:
+Teachers can generate an image from a text prompt straight into a chosen image slot. This is off by default. It is set up in `local_imageeditor`: go to *Site administration > Plugins > Local plugins > Image editor* and:
 
 1. Tick **Generate images with AI**.
 2. Choose the AI system to use:
@@ -67,7 +68,7 @@ English and German (Deutsch) language packs are included.
 
 ## Installation
 
-Place the files in
+Install [`local_imageeditor`](https://github.com/marcusgreen/moodle-local_imageeditor) in `moodle/local/imageeditor`, and place the files of this plugin in
 
 ```
 moodle/question/type/imageselect
